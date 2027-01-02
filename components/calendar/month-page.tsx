@@ -1,6 +1,6 @@
 "use client";
 
-// 日曆首頁：線圈桌曆。一次一個月，換月時只有月曆內容輕輕淡入；點日期，下面就列那天的完整行程。
+// 日曆首頁：線圈桌曆。一次一個月，換月時整張紙從線圈往上掀；點日期，下面就列那天的完整行程。
 import { ErrorText } from "@/components/ui/error-text";
 import { BackIcon } from "@/components/ui/back-icon";
 import { useEffect, useMemo, useRef, useState, type ReactNode, type Ref, type TouchEvent } from "react";
@@ -17,6 +17,8 @@ import { getTaiwanHoliday, holidayNameLines } from "@/lib/taiwan-holidays";
 const WEEKDAY_CN = ["日", "一", "二", "三", "四", "五", "六"];
 const MONTH_EN = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const COIL_COUNT = 11;
+/** 比 CSS 的翻頁時間稍長：動畫結束事件沒來時也會收尾 */
+const FLIP_FALLBACK_MS = 700;
 const SWIPE_MIN_PX = 44;
 /** 從螢幕邊緣開始的滑動留給系統返回 */
 const EDGE_PX = 24;
@@ -34,13 +36,17 @@ type SheetProps = {
   /** 真的跟使用者約好的、手動加的：格子放圖示；其他只有小點 */
   isPromise: (item: CalendarScheduleItem) => boolean;
   selectedIso: string;
-  onPickDay: (iso: string) => void;
+  onPickDay?: (iso: string) => void;
 };
 
-/** 一張月曆紙。 */
+/** 關掉動態（Float 的動態開關、省電）：直接換月，不掛飛走的那張。手機系統的減少動態是淡出，寫在 calendar.css */
+const calmMotion = () => Boolean(document.querySelector('.phone-shell[data-ui-motion="off"]'));
+
+/** 一張月曆紙。沒給 onPickDay 的是正在翻的那張：只有畫面上看得到的字和點，沒有按鈕和操作。 */
 function MonthSheet({ offset, todayIso, itemsByDate, cycleMap, isPromise, selectedIso, onPickDay }: SheetProps) {
   const ref = monthAt(todayIso, offset);
   const days = useMemo(() => monthDays(monthAt(todayIso, offset)).map(day => ({ ...day, lunar: getLunarInfoByIso(day.iso), holiday: getTaiwanHoliday(day.iso) })), [todayIso, offset]);
+  const Cell = onPickDay ? "button" : "div";
   const crossYear = ref.year !== Number(todayIso.slice(0, 4));
   return (
     <>
@@ -60,20 +66,22 @@ function MonthSheet({ offset, todayIso, itemsByDate, cycleMap, isPromise, select
           const plain = items.find(item => item.cancelled || !isPromise(item));
           const holidayLines = holiday ? holidayNameLines(holiday.name) : [];
           return (
-            <button
+            <Cell
               key={iso}
-              type="button"
+              {...(onPickDay ? {
+                type: "button",
+                "aria-pressed": iso === selectedIso,
+                "aria-label": `${crossYear ? `${ref.year}年` : ""}${ref.month + 1}月${day}日${holiday ? `，${holiday.name}` : ""}${special ? `，${special.title}` : ""}${items.length ? `，${items.length}個行程` : ""}`,
+                onClick: () => onPickDay(iso),
+              } : null)}
               className="calendar-month-cell"
               data-date={iso}
               data-selected={iso === selectedIso ? "true" : undefined}
-              aria-pressed={iso === selectedIso}
               data-today={iso === todayIso ? "true" : undefined}
               data-past={iso < todayIso ? "true" : undefined}
               data-holiday={holiday ? "true" : undefined}
               data-special={special ? "true" : undefined}
               style={{ gridColumnStart: weekday + 1, gridRowStart: row + 1 }}
-              aria-label={`${crossYear ? `${ref.year}年` : ""}${ref.month + 1}月${day}日${holiday ? `，${holiday.name}` : ""}${special ? `，${special.title}` : ""}${items.length ? `，${items.length}個行程` : ""}`}
-              onClick={() => onPickDay(iso)}
             >
               <span className="calendar-month-face">
                 {special ? (
@@ -95,7 +103,7 @@ function MonthSheet({ offset, todayIso, itemsByDate, cycleMap, isPromise, select
                 {cycle ? <i className="calendar-cycle-dot" data-type={cycle.type} /> : null}
                 {plain ? <i className="calendar-event-dot" /> : null}
               </span>
-            </button>
+            </Cell>
           );
         })}
       </div>
@@ -187,9 +195,16 @@ export function CalendarMonthPage({
   onOpenTheme: () => void;
 }) {
   const [offset, setOffset] = useState(() => monthOffsetOf(todayIso, selectedIso));
-  // 換月的方向：只決定新的月份從哪邊淡入，還沒換過就不動
-  const [turn, setTurn] = useState<"next" | "prev" | undefined>();
+  // 正在翻的那張：往後翻時是舊的一張掀走，往前翻時是上個月那張蓋回來。同時最多一張
+  const [flip, setFlip] = useState<{ from: number; dir: 1 | -1; id: number } | null>(null);
+  const flipId = useRef(0);
   const touch = useRef<{ x: number; y: number } | null>(null);
+
+  useEffect(() => {
+    if (!flip) return;
+    const timer = window.setTimeout(() => setFlip(current => (current?.id === flip.id ? null : current)), FLIP_FALLBACK_MS);
+    return () => window.clearTimeout(timer);
+  }, [flip]);
 
   const [now, setNow] = useState(ownerNow);
   useEffect(() => {
@@ -198,14 +213,23 @@ export function CalendarMonthPage({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // 畫面上永遠只有一張月曆：連點、連滑時前一個月直接換掉，不疊第二張（2027-01-01 iPhone 翻月當掉）
+  // 連點時直接從目前要去的那個月再翻，前一次動畫作廢
   const goTo = (target: number) => {
     const next = clampMonthOffset(target);
     if (next === offset) return;
-    setTurn(next > offset ? "next" : "prev");
+    flipId.current += 1;
+    setFlip(calmMotion() ? null : { from: offset, dir: next > offset ? 1 : -1, id: flipId.current });
     noteStep(next > offset ? "換到後面的月份" : "換到前面的月份");
     setOffset(next);
     onSelectDay(dayForMonth(todayIso, next));
+  };
+
+  // 往前翻的動畫還沒蓋好時，底下還是舊月份的格子：點到的換成要去的那個月同一格
+  const pickUnderFlip = (iso: string) => {
+    if (!flip) return;
+    const cell = monthDays(monthAt(todayIso, flip.from)).find(day => day.iso === iso);
+    const target = monthDays(monthAt(todayIso, offset)).find(day => day.row === cell?.row && day.weekday === cell?.weekday);
+    if (target) onSelectDay(target.iso);
   };
 
   const onTouchStart = (event: TouchEvent) => {
@@ -223,6 +247,7 @@ export function CalendarMonthPage({
   };
 
   const ref = monthAt(todayIso, offset);
+  const sheet = { todayIso, itemsByDate, cycleMap, isPromise, selectedIso };
   const date = parseIsoDate(selectedIso);
   const holiday = getTaiwanHoliday(selectedIso);
   const dayItems = itemsByDate.get(selectedIso) ?? [];
@@ -296,16 +321,26 @@ export function CalendarMonthPage({
 
         <div
           className="calendar-desk"
+          data-turning={flip ? "" : undefined}
           style={{ ["--month-rows" as string]: monthRowCount(ref) }}
           onTouchStart={onTouchStart}
           onTouchEnd={onTouchEnd}
           onTouchCancel={() => { touch.current = null; }}
         >
           <div className="calendar-paper">
-            <div key={offset} className="calendar-month-turn" data-dir={turn}>
-              <MonthSheet todayIso={todayIso} itemsByDate={itemsByDate} cycleMap={cycleMap} isPromise={isPromise} selectedIso={selectedIso} offset={offset} onPickDay={onSelectDay} />
-            </div>
+            <MonthSheet {...sheet} offset={flip?.dir === -1 ? flip.from : offset} onPickDay={flip?.dir === -1 ? pickUnderFlip : onSelectDay} />
           </div>
+          {flip ? (
+            <div
+              key={flip.id}
+              className="calendar-paper calendar-paper-flip"
+              data-dir={flip.dir === 1 ? "next" : "prev"}
+              aria-hidden="true"
+              onAnimationEnd={event => { if (event.target === event.currentTarget) setFlip(current => (current?.id === flip.id ? null : current)); }}
+            >
+              <MonthSheet {...sheet} offset={flip.dir === 1 ? flip.from : offset} />
+            </div>
+          ) : null}
           <button type="button" className="calendar-month-arrow is-prev" onClick={() => goTo(offset - 1)} disabled={offset <= -CALENDAR_MONTH_RANGE} aria-label="上個月">
             <ChevronLeft size={20} />
           </button>

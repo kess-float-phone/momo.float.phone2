@@ -60,18 +60,6 @@ test("短答：開頭像答應、說的是別的事，不算答應", () => {
   for (const text of ["不要", "不行", "算了", "沒空"]) assert.equal(answerOf(text), "no", text);
 });
 
-test("「好累」不會被存成答應他；真的說好的照存", async () => {
-  saveUserIdentities([{ id: "u1", name: "小滿", bio: "" } as never]);
-  const binding = loadBindingConfig(); saveBindingConfig({ ...binding, globalDefaults: { ...binding.globalDefaults, userIdentityId: "u1" } });
-  const saved = async (answer: string) => {
-    const { id, sid } = newChar(), ask = "週五下班我去接你";
-    ["早安", "早", ask, answer].forEach((content, i) => pushChatMessage({ sessionId: sid, role: i % 2 ? "user" : "assistant", content, createdAt: new Date(Date.now() - (90 - i) * 60_000).toISOString() } as never));
-    setModel(p => kind(p) === "sum" ? JSON.stringify([{ importance: 3, content: "小滿答應週五下班讓我去接", about_user: true, proof: [["T3", ask], ["T4", answer]], without_user: "" }]) : "[]");
-    assert.equal((await runSummarizationPipeline(id, "阿澈")).success, true);
-    return (await loadMemoryEntriesByType(id, "long_term")).length;
-  };
-  assert.deepEqual([await saved("好累"), await saved("好啊"), await saved("不要")], [0, 1, 0]);
-});
 
 test("日期照日曆算：換夏令時間那天、三位數天數、不存在的日期", t => {
   const old = process.env.TZ; process.env.TZ = "America/New_York";

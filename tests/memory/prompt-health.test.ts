@@ -40,7 +40,7 @@ test("各 App 附帶的私聊：整理過的只留最近的，舊信全文、舊
 });
 
 test("會寫出中文的都帶台灣用語和禁兒化音；關掉台灣用語就不帶", async () => {
-  for (const key of sent.keys()) if (!["記憶・重新評分", "他的生活・心情判斷", "其他・助手", "私聊・回覆裡可以另外寫信"].includes(key)) assert.match(textOf(key), /兒化音/, key);
+  for (const key of sent.keys()) if (!["記憶・重新評分", "他的生活・心情判斷", "其他・助手", "私聊・回覆裡可以另外寫信", "自製 App・自己寫的對話"].includes(key)) assert.match(textOf(key), /兒化音/, key);
   const { withPlainTaiwan } = await import("../../lib/tone-rule");
   const store = await import("../../lib/chat-storage");
   assert.match(withPlainTaiwan("整理"), /^整理\n\n.*原話.*照原樣/);

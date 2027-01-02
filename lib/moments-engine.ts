@@ -51,8 +51,8 @@ import {
 } from "./settings-storage";
 import type { PresetConfig, ApiConfig } from "./settings-types";
 import { loadMemoryConfig, incrementEventCounter } from "./memory-storage";
-import { retrieveCoreMemoriesForPrompt, retrieveMemoriesForPrompt } from "./memory-service";
-import { recallForPreview } from "./prompt-preview-recall";
+import { memoriesFor } from "./memory-access";
+import { recallForPreview, type RecallMemories } from "./prompt-preview-recall";
 import { formatCoreMemories, formatLongTermMemories } from "./memory-injector";
 import { maybeRunSummarization } from "./memory-summarizer";
 import { assemblePromptPayload, type LLMMessage, type AssemblerInput } from "./llm-prompt-assembler";
@@ -259,7 +259,7 @@ async function resolveAssemblerInput(
     focus: string[] = [],
     /** 真的要生成才算「被想起」；預覽提示詞不算 */
     countRecall = false,
-    /** 提示詞檢視用不連線的那份 */ recall = retrieveMemoriesForPrompt,
+    /** 提示詞檢視用不連線的那份 */ recall?: RecallMemories,
 ): Promise<AssemblerResult | null> {
     await nextPaint(); // 先讓「生成中」畫出來
     const chars = loadCharacters();
@@ -305,7 +305,8 @@ async function resolveAssemblerInput(
     const isNPC = task === "npc" || task === "npc_reply";
     if (!isNPC) {
         try {
-            const coreResultsPromise = retrieveCoreMemoriesForPrompt(characterId, memConfig);
+            // 朋友圈其他角色看得到：私下親密的不帶
+            const memory = memoriesFor(true, recall), coreResultsPromise = memory.core(characterId, memConfig);
             // Use native timeline as retrieval context (same cross-app data as short-term memory)
             const { wbActivationContext: recentCtx, recallEvents } = prepareShortTermContext(characterId, "moments");
             // 留言、回覆時，正在看的那條朋友圈放在最後（最新）：她發「期末考前睡不著」，想起的要是考試的約定，
@@ -315,7 +316,7 @@ async function resolveAssemblerInput(
             const [coreResults, results] = await Promise.all([
                 coreResultsPromise,
                 ctx.trim()
-                    ? recall(characterId, ctx, memConfig, { events })
+                    ? memory.recall(characterId, ctx, memConfig, { events })
                     : Promise.resolve([]),
             ]);
                 coreMemories = formatCoreMemories(coreResults);

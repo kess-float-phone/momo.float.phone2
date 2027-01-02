@@ -1,4 +1,4 @@
-// 線上聊天：單換行也拆成下一個氣泡（Amber 12/24）
+// 線上聊天：單換行也拆成下一個氣泡（負責人 12/24）
 import "./helpers/env";
 import test from "node:test";
 import assert from "node:assert/strict";

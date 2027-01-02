@@ -29,7 +29,10 @@ export function FloatInviteCard({ inviteId }: { inviteId: string }) {
   return (
     <section className="float-invite-card" data-status={invite.status}>
       <div className="float-invite-where">{invite.online ? "💻" : "📍"} {invite.place}</div>
-      <div className="float-invite-when">{invite.date} {invite.time}</div>
+      <div className="float-invite-when">
+        {invite.his ? "你那邊 " : ""}{invite.date} {invite.time}
+        {invite.his && <div>{invite.his.name}那邊 {invite.his.date} {invite.his.time}</div>}
+      </div>
       {invite.status === "pending" ? (
         <div className="float-invite-actions">
           <button type="button" className="float-invite-decline" onClick={() => declineFloatInvite(invite.id)}>改天</button>

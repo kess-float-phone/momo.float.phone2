@@ -112,18 +112,6 @@ export function othersIn(clauses: readonly string[], own: readonly string[] = []
   });
 }
 
-const FRIEND = "朋友|同事|同學|室友|鄰居|閨蜜|姊妹淘|死黨|網友|客戶|主管|老闆|家教|表[哥弟姊姐妹]|堂[哥弟姊姐妹]|哥哥?|弟弟?|姊姊?|姐姐?|妹妹?";
-/** 舊記憶寫明是誰的：「小滿的同事米亞離職了」「米亞是小滿的大學同學」。只出現過名字的不算，免得把吃的、寵物當成人 */
-export function peopleIn(texts: readonly string[]): string[] {
-  const out = new Set<string>(), after = new RegExp(`(?:${FRIEND})(?:叫做?|是)?[「『]?([\\p{Script=Han}]{2,3}|[A-Z][a-z]{2,11})`, "gu"), before = new RegExp(`(?:^|[，,。；;])([\\p{Script=Han}]{2,3}|[A-Z][a-z]{2,11})是[^，,。；;]{1,8}的[^，,。；;的]{0,3}(?:${FRIEND})(?=$|[，,。；;])`, "gu");
-  for (const text of texts) {
-    for (const [, word] of text.matchAll(before)) out.add(word);
-    // 名字後面要接得上：「同事米亞離職了」是米亞，「同事一起吃飯」不是
-    for (const hit of text.matchAll(after)) { const rest = text.slice(hit.index + hit[0].length - hit[1].length), size = AFTER_NAME.test(rest) || /^(?:突然|忽然|居然|竟然)/.test(rest) ? undefined : [2, 3].find(n => /^[A-Z]/.test(hit[1]) || ([...rest.slice(0, n)].filter(char => !WORDS_ALONE.has(char)).length * 2 >= n && (AFTER_NAME.test(rest.slice(n)) || /^(?:$|[，,。；;」』])/.test(rest.slice(n))))); if (size) out.add(/^[A-Z]/.test(hit[1]) ? hit[1] : rest.slice(0, size)); }
-  }
-  return [...out];
-}
-
 type Doc = { text: string; owner: "U" | "C" };
 type Who = { user: string; char: string; she: string; he: string };
 /** 角色卡、使用者資料裡寫的叫法：「小滿都叫他寶貝」「自稱姊姊」 */

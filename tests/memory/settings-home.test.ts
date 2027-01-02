@@ -13,7 +13,7 @@ test("設定首頁的卡片和先後", () => {
     ["這台裝置", ""],
     ["通知與懸浮球", "notification"],
     ["資料與備份", "data cloud"],
-    ["進階與關於", "about"],
+    ["進階與關於", "whatsNew about"],
   ]);
   assert.match(page, /id: "autoApi"[^}]*label: "主動功能", desc: "他會自己做的事，會自動用到 API"/);
 });

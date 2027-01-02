@@ -11,9 +11,9 @@ import { noticeLlmCut } from "./llm-cut";
 import { loadCharacters } from "./character-storage";
 import { buildAppRealWorldBlock, resolveAiSelfModelName } from "./real-world/prompt";
 import { formatCoreMemories, formatLongTermMemories } from "./memory-injector";
-import { retrieveCoreMemoriesForPrompt, retrieveMemoriesForPrompt } from "./memory-service";
+import { memoriesFor } from "./memory-access";
 import { loadMemoryConfig } from "./memory-storage";
-import { recallForPreview, type PromptPreview } from "./prompt-preview-recall";
+import { recallForPreview, type PromptPreview, type RecallMemories } from "./prompt-preview-recall";
 import { loadApiConfigs, loadBindingConfig, resolveAppBinding, resolveUserIdentity } from "./settings-storage";
 import { APP_NO_INVENTED_HISTORY_RULE, buildAppWorldSetting, formatUserIdentityLines, recentPrivateChat } from "./app-character-context";
 import { loadThreadsAuth, loadThreadsReplies, type ThreadsPost, type ThreadsReply } from "./threads-client";
@@ -58,7 +58,7 @@ async function buildThreadsReplyRequest(
   post: ThreadsPost,
   characterId: string,
   earlierReplies: ThreadsReply[],
-  recall = retrieveMemoriesForPrompt,
+  recall?: RecallMemories,
 ) {
   const character = loadCharacters().find(c => c.id === characterId);
   if (!character) throw new Error("找不到這個角色。");
@@ -84,8 +84,9 @@ async function buildThreadsReplyRequest(
   let longTermText = "";
   try {
     const [core, longTerm] = await Promise.all([
-      retrieveCoreMemoriesForPrompt(character.id, memoryConfig),
-      recall(character.id, postText, memoryConfig),
+      // 貼文底下別人也看得到：私下親密的不帶
+      memoriesFor(true).core(character.id, memoryConfig),
+      memoriesFor(true, recall).recall(character.id, postText, memoryConfig),
     ]);
     coreText = formatCoreMemories(core);
     longTermText = formatLongTermMemories(longTerm);

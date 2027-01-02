@@ -16,8 +16,8 @@ import { assemblePromptPayload, type AssemblerInput, type LLMContentPart, type L
 import { DEFAULT_XIAOHONGSHU_BILINGUAL_PROMPT, resolveBilingualPrompt } from "./bilingual-prompt-defaults";
 import { formatCoreMemories, formatLongTermMemories } from "./memory-injector";
 import { loadMemoryConfig } from "./memory-storage";
-import { retrieveCoreMemoriesForPrompt, retrieveMemoriesForPrompt } from "./memory-service";
-import { recallForPreview } from "./prompt-preview-recall";
+import { memoriesFor } from "./memory-access";
+import { recallForPreview, type RecallMemories } from "./prompt-preview-recall";
 import { prepareShortTermContext } from "./short-term-assembler";
 import { buildRecentDaysSchedule } from "./group-schedule";
 import { resolveAiSelfModelName } from "./real-world/prompt";
@@ -1192,7 +1192,7 @@ async function resolveCharacterAssemblerInput(
     trigger?: string;
   },
   settings?: XiaohongshuSettings,
-  /** 提示詞檢視用不連線的那份 */ recall = retrieveMemoriesForPrompt,
+  /** 提示詞檢視用不連線的那份 */ recall?: RecallMemories,
 ): Promise<AssemblerResult | null> {
   await nextPaint(); // 先讓「生成中」畫出來
   const character = loadCharacters().find(item => item.id === characterId);
@@ -1219,9 +1219,10 @@ async function resolveCharacterAssemblerInput(
     .filter(Boolean).join("\n").slice(0, 800);
   const activationContext = focus ? `${focus}\n${prepared.wbActivationContext}` : prepared.wbActivationContext;
   const memConfig = loadMemoryConfig();
+  // 筆記和留言別人看得到：私下親密的不帶
   const [memories, coreMemories] = await Promise.all([
-    recall(characterId, activationContext, memConfig, { events: prepared.recallEvents }).catch(() => []),
-    retrieveCoreMemoriesForPrompt(characterId, memConfig).catch(() => []),
+    memoriesFor(true, recall).recall(characterId, activationContext, memConfig, { events: prepared.recallEvents }).catch(() => []),
+    memoriesFor(true).core(characterId, memConfig).catch(() => []),
   ]);
   // 想起記憶要等一下，這段時間收回或刪掉的訊息不能照舊送出去
   const latest = prepareShortTermContext(characterId, "xiaohongshu");

@@ -45,15 +45,15 @@ test("整理時的相關舊記憶：向量＋關鍵字，便利貼與最近用�
     assert.equal(picked.length, 6);
 });
 
-test("自訂提示詞：缺的新欄位附在後面，預設提示詞什麼都不附", () => {
+test("自訂提示詞：缺的新欄位附在後面，預設提示詞只附跟舊記憶的關係", () => {
     // 預設提示詞只補同一件事的欄位，其他都不附
     const defaultAppendix = buildSummaryAppendix(DEFAULT_SUMMARIZATION_PROMPT, "（沒有）");
-    assert.ok(defaultAppendix.includes("same_event"));
-    assert.ok(!defaultAppendix.includes("pin_days"));
+    assert.ok(defaultAppendix.includes("- act："));
+    assert.ok(!defaultAppendix.includes("- pin_days"));
     const custom = "把 {{events}} 寫成一段日記。";
     const appendix = buildSummaryAppendix(custom, "[M1] 2026-01-01：記得的事");
     assert.ok(appendix.includes("[M1] 2026-01-01：記得的事"));
-    for (const key of ["room", "mood", "pin_days", "correct", "JSON"]) assert.ok(appendix.includes(key), key);
+    for (const key of ["room", "mood", "pin_days", "- old：", "JSON"]) assert.ok(appendix.includes(key), key);
     const jsonCustom = "整理 {{events}} {{related}}，輸出 JSON：[{\"content\":\"\",\"room\":\"\",\"mood\":\"\"}]";
     const partial = buildSummaryAppendix(jsonCustom, "x");
     assert.ok(partial.includes("pin_days"));

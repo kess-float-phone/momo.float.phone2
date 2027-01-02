@@ -2261,7 +2261,7 @@
 @keyframes diary-generating-spin {
   to { transform: rotate(360deg); }
 }
-@keyframes diary-page-open { from { opacity: 0; transform: translateX(10px); } }
+@keyframes diary-page-open { from { opacity: 0; transform: perspective(1400px) rotateY(-62deg); } 45% { opacity: 1; } to { opacity: 1; transform: perspective(1400px) rotateY(0); } }
 
 /* ══════════════════════════════════════════
    手記：晚霞天空上攤開的藍布日記本。
@@ -3151,15 +3151,34 @@
 .note-wall-app .nw-field textarea.nw-css-input { font-size: calc(13px * var(--app-text-scale, 1)); line-height: 1.5; }
 
 /* ── 動效 ── */
+/* 翻頁（components/diary/diary-motion.ts 放進來的影子，翻完就拿掉） */
+.diary-flip { position: absolute; inset: 0 10px; z-index: 3; pointer-events: none; }
+.diary-flip-half { position: absolute; top: 2.4%; bottom: 3.6%; width: 45.8%; overflow: hidden; isolation: isolate; }
+.diary-flip-half[data-side="left"] { left: 4.2%; border-radius: 9px 0 0 9px; }
+.diary-flip-half[data-side="right"] { left: 50%; border-radius: 0 9px 9px 0; }
+/* 影子裡的本子要跟真的本子同寬同位置：半頁寬 45.8%、高 94% */
+.diary-flip-half > .diary-spread { position: absolute; top: -2.553%; width: 218.34%; height: 106.383%; margin: 0; }
+.diary-flip-half[data-side="left"] > .diary-spread { left: -9.17%; }
+.diary-flip-half[data-side="right"] > .diary-spread { left: -109.17%; }
+.diary-flip-front { transform-origin: 0 50%; }
+.diary-flip-back { transform-origin: 100% 50%; }
+/* 照片那一層：整本透明，只露出照片，也不切邊 */
+.diary-flip-photo { overflow: visible; }
+.diary-flip .diary-photo-pic > img { animation: none !important; }
+.diary-flip-photo > .diary-spread { visibility: hidden; }
+.diary-flip-photo > .diary-spread:not([data-turned]) > .diary-photo { visibility: visible; }
+.diary-flip-front:not(.diary-flip-photo) .diary-photo { visibility: hidden; }
+.diary-flip-shade { position: absolute; top: 2.4%; bottom: 3.6%; left: 50%; width: 45.8%; background: linear-gradient(90deg, rgb(70 56 48 / 46%), rgb(70 56 48 / 8%) 62%, transparent); }
+
 @media (prefers-reduced-motion: no-preference) {
   .phone-shell:not([data-ui-motion="off"]) {
-    /* 換到新的一篇：淡入之後才署名 */
-    & .diary-spread-wrap[data-turned-in] > .diary-spread .diary-sign > span { animation: diary-sign-in 520ms 220ms var(--ease-out) both; }
+    /* 換到新的一篇：頁落下之後才署名 */
+    & .diary-spread-wrap[data-flipped] > .diary-spread .diary-sign > span { animation: diary-sign-in 520ms 620ms var(--ease-out) both; }
     & .diary-leaf-sign[data-sign="waiting"] > span { opacity: 0; }
     & .diary-leaf-sign[data-sign="writing"] > span { animation: diary-sign-in 620ms 260ms var(--ease-out) both; }
-    /* 讀全文：整頁從右邊淡入 */
+    /* 讀全文：頁面從書脊側展開 */
     & .diary-reader { animation: diary-fade 200ms linear; }
-    & .diary-leaf { animation: diary-page-open 220ms var(--ease-out); }
+    & .diary-leaf { transform-origin: 0 50%; animation: diary-page-open 420ms var(--ease-out); }
     & .diary-list-caption { animation: diary-fade 260ms linear; }
     /* 面板進出 */
     /* 淡入做在面板自己身上：外層一有透明度，玻璃的霧面就會失效再跳出來 */

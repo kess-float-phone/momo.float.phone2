@@ -66,6 +66,8 @@ export type ContentDialogProps = {
   cancelLabel?: string;
   onConfirm: () => void;
   onCancel: () => void;
+  /** 點視窗外面；沒給就跟取消一樣 */
+  onDismiss?: () => void;
   children: ReactNode;
 };
 
@@ -75,10 +77,11 @@ export function ContentDialog({
   cancelLabel = "\u53D6\u6D88",
   onConfirm,
   onCancel,
+  onDismiss = onCancel,
   children,
 }: ContentDialogProps) {
   return (
-    <div className="modal-overlay" data-ui="modal" onClick={onCancel}>
+    <div className="modal-overlay" data-ui="modal" onClick={onDismiss}>
       <div className="modal-dialog" data-ui="modal-dialog" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header" data-ui="modal-header">
           <h3 className="modal-title">{title}</h3>

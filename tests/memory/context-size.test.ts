@@ -11,6 +11,8 @@ import { buildGroupMemberSchedule } from "../../lib/group-schedule";
 import { buildCalendarScheduleMarker, upsertCalendarScheduleItem } from "../../lib/calendar-storage";
 import { buildWorldBookScan } from "../../lib/llm-prompt-assembler";
 import { loadNativeTimeline } from "../../lib/short-term-assembler";
+import { onTaipeiDevice } from "./helpers/taipei";
+onTaipeiDevice("群聊日程");
 
 const has = (text: string, words: string[]) => { for (const word of words) assert.ok(text.includes(word), `找不到「${word}」`); };
 const section = (text: string, name: string) => new RegExp(`<member name="${name}">\\n(?:(?!</member>)[\\s\\S])*?<calendarSchedule>\\n([\\s\\S]*?)</calendarSchedule>`).exec(text)?.[1] ?? "";

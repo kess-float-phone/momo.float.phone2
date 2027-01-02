@@ -24,6 +24,8 @@ import {
     ReadingSession, readingTogetherText, recordReadingTogether, scrollSpot, type ReadingSpot,
 } from "../../lib/reading-together";
 import type { ReadingAnnotation } from "../../lib/reading-types";
+import { onTaipeiDevice } from "./helpers/taipei";
+onTaipeiDevice("邊看邊更新只有一筆");
 
 const at = (text: string) => setClock(Date.parse(`${text}+08:00`));
 beforeEach(() => { at("2026-12-29T20:00:00"); kvRemove(READING_TOGETHER_KEY); });

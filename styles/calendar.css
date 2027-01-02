@@ -271,7 +271,7 @@
   -webkit-overflow-scrolling: touch;
 }
 
-/* 日期與當下行程在紙張之外，不跟著換月淡入。 */
+/* 日期與當下行程在紙張之外，不參與換月的 3D 翻頁。 */
 .calendar-day-brief {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
@@ -431,18 +431,36 @@
   background: color-mix(in srgb, var(--c-calendar-ink) 22%, var(--c-calendar-paper));
 }
 
-/* 換月：新的月份從翻的方向輕輕淡入。整張月曆不做 3D、不先升成獨立圖層，iPhone 上太吃記憶體 */
-.calendar-month-turn[data-dir] {
-  --turn-from: 8px;
-  animation: calendar-month-in 0.18s var(--ease-out);
+/* 換月：整張紙以線圈為軸往上掀。這張只在翻的那半秒存在，will-change 也跟著它來去；外框的圓角裁切那時換成直邊，iPhone 才撐得住 */
+.calendar-desk[data-turning] {
+  perspective: 2200px;
+  overflow-x: clip;
 }
 
-.calendar-month-turn[data-dir="prev"] {
-  --turn-from: -8px;
+.calendar-paper-flip {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  transform-origin: 50% 0;
+  backface-visibility: hidden;
+  pointer-events: none;
+  will-change: transform, opacity;
+  animation: calendar-page-lift 0.52s var(--ease-default) both;
 }
 
-@keyframes calendar-month-in {
-  from { transform: translateX(var(--turn-from)); opacity: 0; }
+.calendar-paper-flip[data-dir="prev"] {
+  animation-direction: reverse;
+}
+
+@keyframes calendar-page-lift {
+  0% { transform: rotateX(0); opacity: 1; }
+  78% { opacity: 1; }
+  100% { transform: rotateX(94deg); opacity: 0; }
+}
+
+@keyframes calendar-page-fade {
+  from { opacity: 1; }
+  to { opacity: 0; }
 }
 
 .calendar-month-title {
@@ -2404,8 +2422,9 @@
     opacity: 0.7;
   }
 
-  .calendar-month-turn {
-    animation: none !important;
+  .calendar-paper-flip {
+    animation-name: calendar-page-fade !important;
+    animation-duration: 0.2s !important;
   }
 
   .calendar-fab-menu,
@@ -2494,7 +2513,10 @@ html:not([data-float-dark]:where([data-float-theme="dark"])) .calendar-app-shell
 .calendar-day-summary .calendar-day-progress { margin: 0; }
 .calendar-day-summary p { margin: 0; }
 .calendar-empty-day { justify-content: space-between; margin: 8px 16px; padding: 4px 4px 4px 14px; border-radius: 999px; background: var(--system-glass); color: var(--cal-muted); font-size: var(--type-help); }
+.calendar-app-shell .calendar-desk:not([data-turning]) { clip-path: inset(-16px -1px -17px round var(--ui-radius-panel)); }
 .calendar-desk .calendar-paper { padding-top: 16px; background: var(--c-calendar-paper); box-shadow: var(--ui-shadow-card); border: 1px solid var(--c-calendar-glass-hi); border-radius: var(--ui-radius-panel); }
+/* 飛走的這張只留紙邊，不帶大陰影 */
+.calendar-desk .calendar-paper-flip { background: color-mix(in srgb,var(--c-calendar-paper) 75%,var(--c-panel)); box-shadow: 0 3px var(--c-calendar-paper-edge); }
 .calendar-desk .calendar-coils i { width: 4px; height: 20px; background: linear-gradient(90deg,var(--c-icon),var(--ui-light) 48%,var(--c-card-border) 79%,var(--c-icon)); }
 .calendar-desk .calendar-coils i::after { width: 8px; height: 8px; }
 .calendar-desk .calendar-month-title strong { font: 400 calc(var(--type-large) * var(--app-text-scale, 1)) var(--float-heading); }
@@ -2518,7 +2540,6 @@ html:not([data-float-dark]:where([data-float-theme="dark"])) .calendar-app-shell
 .calendar-app-shell .calendar-day-jump { flex-shrink: 0; }
 .calendar-app-shell .calendar-day-summary { flex: none; }
 .calendar-app-shell .calendar-month-title small { font-size: var(--type-note); }
-.phone-shell[data-ui-motion="off"] .calendar-month-turn { animation: none; }
 .calendar-app-shell .calendar-strip-range { background: var(--ui-press); }
 .calendar-app-shell .calendar-holiday-banner { background: var(--system-glass); color: var(--c-text); }
 .calendar-app-shell .calendar-strip-bubble.is-today { box-shadow: inset 0 0 0 1px var(--ui-sky); }

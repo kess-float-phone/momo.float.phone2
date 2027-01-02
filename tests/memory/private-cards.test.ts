@@ -24,9 +24,9 @@ test("P143、P144 補舊卡欄位時剛好刪除或改人設：以最後一次�
     assert.equal(loadCharacters().length, 0);
 
     newChar({ wechatID: "" });
-    saveCharacters([{ ...loadCharacters()[0], persona: "副艦長" }]);
+    saveCharacters([{ ...loadCharacters()[0], persona: "副站長" }]);
     await tick();
-    assert.equal(loadCharacters()[0].persona, "副艦長");
+    assert.equal(loadCharacters()[0].persona, "副站長");
 });
 
 test("舊資料：缺帳號的舊卡沒人動時照樣補好並存起來", async () => {

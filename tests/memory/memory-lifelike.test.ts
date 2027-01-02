@@ -6,7 +6,7 @@ import { createCharacter, loadCharacters, saveCharacters } from "../../lib/chara
 import { saveUserIdentities } from "../../lib/settings-storage";
 import { kvRemove, kvSet } from "../../lib/kv-db";
 import { loadMemoryConfig, saveMemoryEntry } from "../../lib/memory-storage";
-import { retrieveMemoriesForPrompt } from "../../lib/memory-service";
+import { retrieveCoreMemoriesForPrompt, retrieveMemoriesForPrompt } from "../../lib/memory-service";
 import { formatLongTermMemories } from "../../lib/memory-injector";
 import { loadRecallStats, recordRecall } from "../../lib/memory-dynamics";
 import { recordAppRecall, recordMemoryUsage } from "../../lib/memory-usage-log";
@@ -92,7 +92,9 @@ test("約定、喜好、身體、重要日子，提了沒接也照常在", async
     const kept = [mem(who, "p", "約好一起去陶藝教室", { category: "promise" }), mem(who, "l", "她喜歡陶藝教室的味道", { category: "preference" }), mem(who, "b", "她在陶藝教室過敏", {}), mem(who, "d", "生日那天在陶藝教室過的", {})];
     for (const entry of kept) await saveMemoryEntry(entry);
     kvSet(MEMORY_TALK_KEY, JSON.stringify({ [who]: { rests: kept.map(entry => ({ id: entry.id, words: ["陶藝教室", "教室"], at: now - DAY })) } }));
-    assert.equal((await recall(who, [line("user", "今天好累，想出去走走", now)])).length, kept.length);
+    // 過敏那類固定列在核心那邊，想起的記憶不再重複；兩邊合起來一條都不少
+    const sent = [...await recall(who, [line("user", "今天好累，想出去走走", now)]), ...await retrieveCoreMemoriesForPrompt(who, loadMemoryConfig())].map(entry => entry.content).join("\n");
+    for (const entry of kept) assert.ok(sent.includes(entry.content), entry.content);
 });
 
 test("滿半年的小事只剩大概：重要的、約定、喜好、身體、重要日子、常駐、看不出幾分的都照原文；改過錯字的小事一樣看分數", () => {
@@ -128,7 +130,7 @@ test("取大概時不會斷在意思相反的地方", () => {
 test("偶爾自己想起一件：剛開始不馬上來、兩次至少隔 10 天、挑往年這幾天的、講過就收起來", async () => {
     const who = newChar(), start = Date.parse("2026-12-30T12:00:00Z");
     const old = (id: string, content: string, at: string, over: Partial<MemoryEntry> = {}) => mem(who, id, content, { createdAt: at, updatedAt: at, metadata: { mood: "happy" }, ...over });
-    const year = old("y", "在河堤放天燈，許了一樣的願", "2025-12-29T12:00:00Z"), other = old("o", "半夜去看流星雨", "2026-08-12T12:00:00Z");
+    const year = old("y", "在河堤猜燈謎，許了一樣的願", "2025-12-29T12:00:00Z"), other = old("o", "半夜去看流星雨", "2026-08-12T12:00:00Z");
     const load = async () => [year, other];
     const at = (now: number, rng = () => 0) => pickSpark({ characterId: who, history: [line("user", "晚餐吃什麼", now)], now, load, rng });
     assert.equal(await at(start), null);
@@ -137,7 +139,7 @@ test("偶爾自己想起一件：剛開始不馬上來、兩次至少隔 10 天�
     const later = start + 1.1 * DAY + 3_600_000;
     assert.equal((await at(later))?.id, year.id);
     settleTalk({ characterId: who, sessionId: "s", history: [], memories: [year], now: later });
-    settleTalk({ characterId: who, sessionId: "s", history: [line("assistant", "想起那次河堤放天燈", later + 1000), line("user", "我想吃拉麵", later + 2000)], memories: [], now: later + 3000 });
+    settleTalk({ characterId: who, sessionId: "s", history: [line("assistant", "想起那次河堤猜燈謎", later + 1000), line("user", "我想吃拉麵", later + 2000)], memories: [], now: later + 3000 });
     const seen: number[] = [];
     for (let d = 0; d < 40; d += 1) { const now = later + 4000 + d * DAY; if (await at(now)) seen.push(d); }
     assert.ok(seen.length >= 2 && seen[0] >= SPARK_EVERY_DAYS - 1);
@@ -148,7 +150,7 @@ test("偶爾自己想起一件：剛開始不馬上來、兩次至少隔 10 天�
 
 test("想起的只挑真的發生過的好事；她難過時不提", async () => {
     const who = newChar(), now = Date.now(), one = (id: string, content: string, over: Partial<MemoryEntry> = {}, ago = 120) => mem(who, id, content, over, ago);
-    const good = one("good", "在河堤放天燈，許了一樣的願", { metadata: { mood: "happy", howKnown: "self" } });
+    const good = one("good", "在河堤猜燈謎，許了一樣的願", { metadata: { mood: "happy", howKnown: "self" } });
     const bad = [one("1", "吵架之後冷戰兩天"), one("2", "在故事裡一起逃出城堡"), one("3", "夢見一起搬到海邊", { metadata: { howKnown: "story" } }), one("4", "去看煙火", { metadata: { mood: "sad" } }), one("5", "約好去看煙火", { category: "promise" }), one("6", "買了新拖鞋", { importance: 0.25 }), one("7", "上週去看煙火", {}, 7), one("8", "可能去過那間店", { metadata: { howKnown: "guess" } }), one("9", "以前去過的海邊", { metadata: { origin: "import" } })];
     assert.deepEqual(sparkCandidates(who, [good, ...bad], now).map(entry => entry.id), [good.id]);
     kvSet(MEMORY_TALK_KEY, JSON.stringify({ [who]: { spark: { next: now - DAY } } }));

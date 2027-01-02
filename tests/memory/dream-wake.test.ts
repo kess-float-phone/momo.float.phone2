@@ -5,7 +5,7 @@ import { cleanWakeStory, parseDreamOutput } from "../../lib/dream-theatre";
 import { dreamWakeRules } from "../../lib/dream-wake";
 import { buildDreamStoryMessages, isDreamStoryEnded, newDreamStory, type DreamStory } from "../../lib/dream-story";
 
-const wakeProse = "鬧鐘響第三次的時候，夏以晝才睜開眼睛。窗簾縫裡的光已經很亮了，他盯著天花板看了好一會兒，那片海和那盞燈還留在眼皮底下，像剛熄掉的菸。\n他坐起來，摸到床頭的手機，螢幕上只有排班表的提醒。原來是夢。他低聲笑了一下，去浴室洗了把冷水臉，鏡子裡的人眼睛還帶著一點沒散的霧。";
+const wakeProse = "鬧鐘響第三次的時候，陸聞川才睜開眼睛。窗簾縫裡的光已經很亮了，他盯著天花板看了好一會兒，那片海和那盞燈還留在眼皮底下，像剛熄掉的菸。\n他坐起來，摸到床頭的手機，螢幕上只有排班表的提醒。原來是夢。他低聲笑了一下，去浴室洗了把冷水臉，鏡子裡的人眼睛還帶著一點沒散的霧。";
 
 test("偷看一場夢：【醒來後】之後整段收成醒來段落，情緒標籤寫在前後都收", () => {
   const raw = ["【詩】海／燈／門", "【字幕】走吧", "【記憶】一扇打不開的門", "【醒來】惆悵｜什麼都記不清了", "【醒來後】", wakeProse].join("\n");
@@ -31,19 +31,19 @@ test("醒來段落太短不算，太長截在句尾", () => {
 });
 
 test("醒來規則：她不在身邊、不替她編事、照真實此刻、不引用聊天；以為是真的會寫出落差", () => {
-  const rules = dreamWakeRules({ char: "夏以晝", user: "小美" }, false).join("\n");
+  const rules = dreamWakeRules({ char: "陸聞川", user: "小美" }, false).join("\n");
   assert.match(rules, /只寫 200～300 字，禁止超過 300 字/);
   assert.match(rules, /小美不在身邊/);
   assert.match(rules, /不要寫小美出現/);
   assert.match(rules, /你醒來的此刻/);
   assert.match(rules, /不引用聊天原句/);
   assert.match(rules, /才發現原來是夢/);
-  assert.match(dreamWakeRules({ char: "夏以晝", user: "小美" }, true).join("\n"), /果然是夢/);
+  assert.match(dreamWakeRules({ char: "陸聞川", user: "小美" }, true).join("\n"), /果然是夢/);
 });
 
 test("寫一場夢：醒來這一輪帶真實此刻與醒來規則；醒了就算結束", () => {
   const story: DreamStory = { ...newDreamStory("c1", "海邊", "inner", false), turns: [{ role: "char", text: "海很安靜。", at: 1 }] };
-  const msgs = buildDreamStoryMessages({ name: "夏以晝", userName: "小美", realWorld: "", wakeReality: "### 你醒來的此刻\n- 你醒來的時間：12月24日07:10" }, story, { kind: "wake" });
+  const msgs = buildDreamStoryMessages({ name: "陸聞川", userName: "小美", realWorld: "", wakeReality: "### 你醒來的此刻\n- 你醒來的時間：12月24日07:10" }, story, { kind: "wake" });
   const last = msgs[msgs.length - 1];
   assert.equal(last.role, "user");
   assert.match(last.content, /這場夢到這裡結束了/);
@@ -69,7 +69,7 @@ test("寫一場夢：世界書關鍵字也比對夢裡正在寫的內容", () =>
 
 test("寫一場夢：內心和動作給不同的比重與寫法，最後一則再提醒一次（世界書蓋不過）", () => {
   const base = { ...newDreamStory("c1", "海邊", "inner", false), turns: [{ role: "char" as const, text: "海很安靜。", at: 1 }] };
-  const ctx = { name: "夏以晝", userName: "小美", realWorld: "" };
+  const ctx = { name: "陸聞川", userName: "小美", realWorld: "" };
   for (const action of [{ kind: "start" as const }, { kind: "continue" as const }, { kind: "user" as const, text: "「你在想什麼？」" }]) {
     const inner = buildDreamStoryMessages(ctx, action.kind === "start" ? { ...base, turns: [] } : base, action);
     const last = inner[inner.length - 1];
@@ -97,7 +97,7 @@ test("寫一場夢被切斷：認得長度／安全過濾，接著寫從斷點�
   assert.equal(joinResume("海很安靜。", "他回頭。"), "海很安靜。\n他回頭。");
 
   const story: DreamStory = { ...newDreamStory("c1", "", "inner", false), turns: [{ role: "char", text: "他伸手連同她那", at: 1, cut: "length" }] };
-  const msgs = buildDreamStoryMessages({ name: "夏以晝", userName: "小美", realWorld: "" }, story, { kind: "resume" });
+  const msgs = buildDreamStoryMessages({ name: "陸聞川", userName: "小美", realWorld: "" }, story, { kind: "resume" });
   assert.equal(msgs[msgs.length - 2].role, "assistant");
   assert.match(msgs[msgs.length - 1].content, /從斷掉的地方直接接下去/);
   assert.match(msgs[msgs.length - 1].content, /連同她那/);

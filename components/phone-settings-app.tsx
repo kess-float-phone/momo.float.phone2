@@ -4,7 +4,7 @@ import { SettingIcon, SettingRow } from "@/components/ui/setting-row";
 import { LengthSettings } from "@/components/settings/length-settings";
 import { loadLengthLimits } from "@/lib/length-limits";
 import { useState, useEffect, useLayoutEffect, useCallback, useMemo, useRef, createContext, type CSSProperties, type ReactNode } from "react";
-import { Activity, BatteryMedium, Bell, Check, ChevronRight, CircleArrowUp, ClipboardCheck, CloudUpload, Database, FileText, Fingerprint, Gauge, Globe, HardDrive, LetterText, Image, Info, KeyRound, Laptop, Layers, Link2, Loader2, LogOut, MapPin, MessageSquare, Mic, PanelRightClose, UserCircle, Users, Wrench, X, Zap } from "lucide-react";
+import { Activity, BatteryMedium, Bell, Check, ChevronRight, CircleArrowUp, ClipboardCheck, CloudUpload, Database, FileText, Fingerprint, Gauge, Globe, HardDrive, History, LetterText, Image, Info, KeyRound, Laptop, Layers, Link2, Loader2, LogOut, MapPin, MessageSquare, Mic, PanelRightClose, UserCircle, Users, Wrench, X, Zap } from "lucide-react";
 import { ConfirmDialog } from "./ui/modal";
 import { useAccount } from "@/lib/account-context";
 import { isSelfHostedModeEnabled } from "@/lib/self-hosting";
@@ -23,6 +23,7 @@ import { DataManagement } from "./settings/data-management";
 import { UserIdentitySettings } from "./settings/user-identity";
 import { AboutDeclaration } from "./settings/about-declaration";
 import { UpdatePage } from "./settings/update-page";
+import { WhatsNewPage } from "./settings/whats-new-page";
 import { MemoryExamPage } from "./settings/memory-exam-page";
 import { checkForUpdate, currentVersion, isOwnerFloat, updatePlace } from "@/lib/float-update";
 import { BindingManager } from "./settings/binding-manager";
@@ -83,6 +84,7 @@ type SubPage =
     | "agentComputer"
     | "moderation"
     | "update"
+    | "whatsNew"
     | "about";
 
 const SETTINGS_MENU = [
@@ -104,6 +106,7 @@ const SETTINGS_MENU = [
     { id: "toolbox", icon: Wrench, label: "聊天工具箱", desc: "外部工具呼叫" },
     { id: "agentComputer", icon: Laptop, label: "角色電腦", desc: "雲端小電腦（自己架設）" },
     { id: "identity", icon: UserCircle, label: "使用者身份", desc: "個人資訊" },
+    { id: "whatsNew", icon: History, label: "更新紀錄", desc: "每次更新改了什麼" },
     { id: "about", icon: Info, label: "關於與宣告", desc: "版本與協議" },
 ] as const;
 
@@ -382,6 +385,8 @@ export function PhoneSettingsApp({ onClose, onNotice }: SettingsPageProps) {
                 return <UserIdentitySettings />;
             case "memoryExam":
                 return <MemoryExamPage />;
+            case "whatsNew":
+                return <WhatsNewPage />;
             case "update":
                 return <UpdatePage onOpenBackup={() => openPage("data")} />;
             case "about":
@@ -531,6 +536,7 @@ export function PhoneSettingsApp({ onClose, onNotice }: SettingsPageProps) {
                                 ) : null}
                                 {isOwnerFloat() && <SettingRow className="settings-row settings-row-link" icon={<SettingIcon kind="line" icon={ClipboardCheck} />} label="記憶測驗" desc="用假的角色和聊天，考一次記憶整理" onClick={() => openPage("memoryExam")} />}
                                 {updateAt === "about" && updateRow(false)}
+                                {linkRow("whatsNew")}
                                 {linkRow("about")}
                             </div>
                         </section>

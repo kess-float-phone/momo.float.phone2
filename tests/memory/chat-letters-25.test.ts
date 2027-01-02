@@ -14,6 +14,8 @@ import { FLOAT_INVITES_KEY, inviteBubbleText } from "../../lib/float-invites";
 import { pushLetterNotice } from "../../lib/letter-notices";
 import { kvSet } from "../../lib/kv-db";
 import type { MemoryEntry } from "../../lib/memory-types";
+import { onTaipeiDevice } from "./helpers/taipei";
+onTaipeiDevice("285 核心記憶的明天");
 
 const T0 = Date.now() - 3_600_000;
 const line = (i: number, role: string, content: string) => ({ role, content, createdAt: new Date(T0 + i * 1000).toISOString() }) as never;

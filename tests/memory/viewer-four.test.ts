@@ -6,6 +6,8 @@ import { foldOldToolResults } from "../../lib/old-tool-results";
 import { buildPersonaAnchor } from "../../lib/persona-anchor";
 import { buildChatPromptMessages } from "../../lib/chat-engine";
 import { buildRoutineNowLines } from "../../lib/char-routine";
+import { onTaipeiDevice } from "./helpers/taipei";
+onTaipeiDevice("日記的日程");
 
 const styleOf = (persona: string) => /說話方式：(.*)/.exec(buildPersonaAnchor({ character: { id: "x", name: "周遠", persona, personality: "" } as never, userName: "小滿", aiSelf: false }))?.[1] ?? "";
 
