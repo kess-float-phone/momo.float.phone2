@@ -1,0 +1,41 @@
+# Copy to /etc/systemd/system/kess-gate.service on Linux cloud host.
+# Prerequisite (separate service user + dedicated socket group so clients NEVER read private-key.pem):
+#   sudo useradd --system --shell /usr/sbin/nologin --no-create-home kess-gate
+#   sudo groupadd --system kess-gate-client
+#   sudo mkdir -p /etc/kess-gate /var/log/kess-gate /usr/local/lib/kess-gate
+#   sudo chown kess-gate:kess-gate /etc/kess-gate /var/log/kess-gate
+#   sudo chmod 0700 /etc/kess-gate /var/log/kess-gate
+#   sudo cp scripts/ops/kess-gate/kess-gate-service.mjs /usr/local/lib/kess-gate/kess-gate-service.mjs
+#   sudo chown root:root /usr/local/lib/kess-gate/kess-gate-service.mjs && sudo chmod 0644 /usr/local/lib/kess-gate/kess-gate-service.mjs
+#   # Owner places private-key.pem, app.json, policy.json directly on the Linux host (NEVER copied from personal PC):
+#   #   sudo chown kess-gate:kess-gate /etc/kess-gate/private-key.pem /etc/kess-gate/app.json /etc/kess-gate/policy.json
+#   #   sudo chmod 0600 /etc/kess-gate/private-key.pem /etc/kess-gate/app.json /etc/kess-gate/policy.json
+#   # Add ONLY the commander OS user to group kess-gate-client (NOT group kess-gate):
+#   #   sudo usermod -aG kess-gate-client <commander-user>
+#   # Verify isolation: as <commander-user>, `test ! -r /etc/kess-gate/private-key.pem && echo OK` MUST print OK.
+
+[Unit]
+Description=Kess Engineering OS-Isolated Attestation Service
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=kess-gate
+Group=kess-gate-client
+RuntimeDirectory=kess-gate
+RuntimeDirectoryMode=0750
+UMask=0007
+Environment=KESS_GATE_ROOT=/etc/kess-gate
+Environment=KESS_GATE_SOCKET=/run/kess-gate/gate.sock
+ExecStart=/usr/bin/node /usr/local/lib/kess-gate/kess-gate-service.mjs
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/run/kess-gate /var/log/kess-gate
+
+[Install]
+WantedBy=multi-user.target
