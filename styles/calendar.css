@@ -818,6 +818,8 @@
   color: var(--cal-muted);
   background: var(--c-calendar-hair);
 }
+/* 深色的淺底上灰字只有 4.5 上下，往墨色靠 */
+:is(:root[data-float-theme="dark"] .calendar-app-shell, .calendar-app-shell[data-calendar-theme="dark"]) .calendar-agenda-item:not([data-state="now"]) .calendar-agenda-now { color: color-mix(in srgb, var(--cal-muted) 50%, var(--c-calendar-ink)); }
 
 .calendar-agenda-emoji {
   flex: none;

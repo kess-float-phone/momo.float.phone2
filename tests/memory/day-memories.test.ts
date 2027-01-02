@@ -15,7 +15,8 @@ const from = (...ids: string[]) => ({ metadata: { sourceMessageIds: ids } });
 const texts = (list: { content: string }[]) => list.map(item => item.content).sort();
 
 test("照那一天彙整，私聊、群聊、劇情、線下各歸各的，別天和別的來源不混進來", async () => {
-    const a = newChar(), b = newChar();
+    // 寫明他的時區：日期照他的算，跟跑測試的機器在哪裡無關（newChar 只留最後建的那位的資料，他要後建）
+    const b = newChar(), a = newChar({ timeZone: "Asia/Taipei" });
     const group = createGroupSession("三人群", [a.id, b.id]);
     const said = pushChatMessage({ sessionId: group.id, role: "user", content: "週末去海邊" } as never);
     const direct = pushChatMessage({ sessionId: a.sid, role: "user", content: "我到家了" } as never);
@@ -38,6 +39,13 @@ test("照那一天彙整，私聊、群聊、劇情、線下各歸各的，別�
     assert.deepEqual(texts(day.group), texts([{ content: "群裡約了海邊" }, { content: "群裡聊過的話題" }]));
     assert.deepEqual(texts(day.story), ["故事裡的燈塔"]);
     assert.deepEqual(texts(day.offline), ["一起喝了咖啡"]);
+
+    // 反過來：他在紐約的話，同一刻還是前一天
+    const away = newChar({ timeZone: "America/New_York" });
+    await put(away.id, "ny", "剛過半夜的事", { createdAt: "2026-12-19T16:30:00Z" });
+    const theirs = await loadDayMemories([away.id]);
+    assert.deepEqual(texts(dayMemoriesOn(theirs, "2026-12-19").direct), ["剛過半夜的事"]);
+    assert.deepEqual(dayMemoriesOn(theirs, DAY).direct, []);
 });
 
 test("看得到全文；標記、取消重要經歷會留著，記憶原文和召回不變，不呼叫任何 API", async () => {
