@@ -5868,6 +5868,9 @@ button.quick-action-select-shell > span {
   letter-spacing: 0.08em;
 }
 
+/* 深色的淺底上原色只有 4.3 左右，往標題色靠 */
+:root[data-float-theme="dark"] .mem-origin-badge:not(.is-manual) { color: color-mix(in srgb, var(--c-text) 60%, var(--c-text-title)); }
+
 .mem-origin-badge.is-manual {
   background: color-mix(in srgb, var(--c-icon-active) 15%, transparent);
   color: color-mix(in srgb, var(--c-icon-active) 62%, var(--c-text-title));

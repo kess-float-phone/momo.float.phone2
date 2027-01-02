@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Bot, Check, HeartPulse, Plus, Trash2, Users, Wand2, X } from "lucide-react";
 import { Avatar } from "./ui/primitives";
 import { SessionCustomCSS } from "@/components/ui/session-custom-css";
+import { CalendarDayMemories, CalendarDayMemoryDialog, type OpenDayMemory } from "@/components/calendar/day-memories";
 import CSSSchemeBar from "@/components/ui/css-scheme-picker";
 import { CALENDAR_CSS_EXAMPLE } from "@/lib/css-examples";
 import { kvGet, kvSet, kvRemove } from "@/lib/kv-db";
@@ -251,8 +252,10 @@ export function PhoneCalendarApp({
   const weekStart = useMemo(() => getWeekStartIso(parseIsoDate(selectedDate)), [selectedDate]);
   // 有彈窗開著時，背後的月曆／行程頁設 inert：點不到、Tab 也跳不進去
   const [showBatch, setShowBatch] = useState(false);
+  const [openMemory, setOpenMemory] = useState<OpenDayMemory | null>(null);
   const modalOpen =
     showBatch ||
+    !!openMemory ||
     showThemePanel ||
     showDaysPanel ||
     showMenstrualSettings ||
@@ -699,6 +702,14 @@ export function PhoneCalendarApp({
             itemsByDate={itemsByDate}
             cycleMap={cycleMap}
             cyclePanel={cyclePanel}
+            dayMemories={selectedOwner ? (
+              <CalendarDayMemories
+                characters={owners.filter(owner => owner.ownerType === "character" && (selectedOwner.ownerType === "user" || owner.key === selectedOwner.key)).map(owner => ({ id: owner.ownerId, name: owner.name }))}
+                date={selectedDate}
+                showNames={selectedOwner.ownerType === "user"}
+                onOpen={setOpenMemory}
+              />
+            ) : null}
             ownerStrip={ownerStrip}
             ownerNow={ownerNow}
             isPromise={isPromise}
@@ -816,6 +827,8 @@ export function PhoneCalendarApp({
           </button>
         </div>
       </div>
+
+      {openMemory && <CalendarDayMemoryDialog value={openMemory} onClose={() => setOpenMemory(null)} />}
 
       {showThemePanel && (
         <CalendarDialog label="主題" className="calendar-edit-modal calendar-theme-modal" onClose={() => setShowThemePanel(false)}>

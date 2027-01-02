@@ -175,7 +175,7 @@ function PeekSettingsSheet({ onClose, extraApis }: { onClose: () => void; extraA
       <BottomSheet title="偷看手記" onClose={() => { settle(); onClose(); }}>
         <div className="menu-group">
           <SettingRow label="偷看手記" desc="勾選的角色會在時間到了以後看你的手記"
-            note={<span className="menu-desc">{picked.length ? `每寫一篇呼叫模型 ${picked.length} 次` : "還沒勾選角色，不會呼叫模型"}</span>}
+            note={<span className="menu-desc">{picked.length ? "每篇每位勾選角色各用 1 次 API" : "還沒勾選角色，不會呼叫模型"}</span>}
             checked={settings.enabled}
             onChange={on => on && picked.length ? setPending({ enabled: true }) : apply({ enabled: on })} />
           <SettingRow label="寫完多久後看" desc={`分鐘，最少 ${PEEK_DELAY_MIN}、最多 ${PEEK_DELAY_MAX}（7 天）`}>
@@ -188,7 +188,7 @@ function PeekSettingsSheet({ onClose, extraApis }: { onClose: () => void; extraA
           ))}
           {characters.length === 0 ? <p><NoOneHere hidden={false}>還沒有角色，先到「角色」建一個。</NoOneHere></p> : null}
         </div>
-        <p>只看打開、勾選之後寫的手記。「全部暫停」時不看。</p>
+        <p className="menu-desc px-[14px]">只看開啟並勾選後寫的手記；全部暫停時不看。</p>
       </BottomSheet>
       {pending ? (
         <ConfirmDialog

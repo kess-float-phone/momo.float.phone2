@@ -288,6 +288,7 @@
   "components/calendar-app.tsx｜CalendarDialog｜確定要／刪除後無法復原。": "calendar/很長名字的角色小姐/在家煮晚餐/編輯/刪除該事項",
   "components/calendar-app.tsx｜CalendarDialog｜確認生成行程": "calendar/阿晴/排這一週",
   "components/calendar-app.tsx｜CalendarDialog｜每週自動生成": "calendar/很長名字的角色小姐/行程操作選單",
+  "components/calendar/day-memories.tsx｜ContentDialog｜那天的回憶": "calendar/那天的回憶/一起等公車的那個下午",
   "components/calendar/event-edit-modal.tsx｜CalendarDialog｜編輯行程／新增行程": "calendar/很長名字的角色小姐/行程操作選單",
   "components/calendar/batch-dialog.tsx｜CalendarDialog｜一起排多個角色": "calendar/很長名字的角色小姐/行程操作選單",
   "components/focus/focus-app.tsx｜PageShell｜專注": "focus/empty",
