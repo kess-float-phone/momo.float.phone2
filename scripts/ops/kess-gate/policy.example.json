@@ -6,5 +6,6 @@
   "allowAutoMerge": true,
   "socketPath": "/run/kess-gate/gate.sock",
   "orcaDbPath": "/path/to/orca/orchestration.db",
+  "_orcaDbPath": "Comment only, ignored by the service. Needs package acl. Grant user kess-gate x on ancestor directories (no r, no default ACL) and r on exactly this file and its -wal; Orca voids both grants on every start, so restore them with the systemd path unit. Steps: kess-gate.service.example.",
   "auditLogPath": "/var/log/kess-gate/audit.jsonl"
 }

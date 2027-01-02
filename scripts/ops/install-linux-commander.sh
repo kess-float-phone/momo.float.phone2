@@ -47,6 +47,7 @@ for js in \
   "${REPO_ROOT}/scripts/ops/hooks/agent-allowlist-guard.mjs" \
   "${REPO_ROOT}/scripts/ops/hooks/worker-secret-guard.mjs" \
   "${REPO_ROOT}/scripts/ops/kess-gate/kess-gate-service.mjs" \
+  "${REPO_ROOT}/scripts/ops/kess-gate/orca-review.mjs" \
   "${REPO_ROOT}/scripts/ops/kess-gate/kess-gate-client.mjs"; do
   node --check "${js}"
   echo "  OK syntax: ${js#${REPO_ROOT}/}"
