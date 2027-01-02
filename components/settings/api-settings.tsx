@@ -20,7 +20,7 @@ import { ConfirmDialog } from "@/components/ui/modal";
 import { SortSheet, applySortOrder } from "@/components/ui/sort-sheet";
 import { Toggle, Input } from "@/components/ui/form";
 import { Alert } from "@/components/ui/feedback";
-import { determineBaseUrl, simpleLLMCall } from "@/lib/api-helpers";
+import { buildRequestHeaders, determineBaseUrl, isNativeAnthropicApi, simpleLLMCall } from "@/lib/api-helpers";
 import { UsageLogPanel } from "./usage-log-panel";
 import { explainProviderError } from "@/lib/provider-error-text";
 
@@ -45,7 +45,7 @@ const DEFAULT_CONFIGS: ApiConfig[] = [
 ];
 
 function getNativeToolProtocolLabel(config: ApiConfig): string {
-    if (config.provider === "Anthropic" && !config.baseUrl) return "Anthropic";
+    if (isNativeAnthropicApi(config)) return "Anthropic";
     if (config.provider === "Google") return "Gemini";
     return "OpenAI-compatible";
 }
@@ -261,8 +261,11 @@ export function ApiSettings() {
             const url = isGoogleNative
                 ? `${modelsUrl}?key=${encodeURIComponent(config.apiKey)}`
                 : modelsUrl;
-            const headers: Record<string, string> = { "Content-Type": "application/json" };
-            if (!isGoogleNative) headers["Authorization"] = `Bearer ${config.apiKey}`;
+            // 官方 Anthropic 跟對話請求用同一組標頭（x-api-key），其他照舊
+            const headers: Record<string, string> = isNativeAnthropicApi(config)
+                ? buildRequestHeaders(config, baseUrl)
+                : { "Content-Type": "application/json" };
+            if (!isGoogleNative && !isNativeAnthropicApi(config)) headers["Authorization"] = `Bearer ${config.apiKey}`;
 
             const response = await fetch(url, { method: "GET", headers });
 
