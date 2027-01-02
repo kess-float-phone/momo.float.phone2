@@ -35,6 +35,7 @@ export const RULES = [
   { name: "拿到沒過濾的想起記憶自己叫", block: true, always: true, use: "參數收到的 recall 要交給 memoriesFor(有沒有別人看得到, recall)，禁止自己呼叫", re: /\b(\w+)\??:\s*(?:RecallMemories|typeof\s+recallForPreview)\b(?=[\s\S]*?(?<![.\w])\1\s*(?:\?\.)?\()/g, not: /^lib\/memory-access\.ts$/ },
   { name: "繞過有沒有別人在的判斷", block: true, always: true, use: "用 lib/memory-access.ts 的 memoriesFor(有沒有別人看得到)，不要自己查、自己接過濾", re: /\b(?:retrieve(?:Core)?MemoriesForPrompt|forSharedScene)\b/g, not: /^lib\/(?:memory-(?:access|service|private-scale)|prompt-preview-recall)\.ts$/ },
   { name: "沒有當成有別人在", block: true, always: true, use: "別人也看得到就寫 memoriesFor(true)；確定整份只有他和她看得到，才把檔案加進 arch.mjs 的 ONLY_TWO", re: /\bmemoriesFor\b(?!\s*\(\s*true\s*[,)])(?:(?=\s+as\b)|(?<!\bimport\s*\{[^}]*))/g, not: /^lib\/memory-access\.ts$/, allow: ONLY_TWO },
+  { name: "借用日曆的回憶", block: true, always: true, use: "lib/day-memories.ts 讀得到兩個人私下的記憶，只給 components/calendar/ 用；其他要讀記憶用 memoriesFor", re: /["'`](?:@\/lib\/|(?:\.\.?\/)+lib\/|\.\/(?=day-memories["'`.]))day-memories(?:\.\w+)?["'`]/g, not: /^components\/calendar\// },
   { name: "借用只有兩個人的那份記憶", block: true, always: true, use: "loadAppMemories 沒有拿掉私下的，只給時光信用；其他用 memoriesFor", re: /\bloadAppMemories\b/g, not: /^lib\/app-character-context\.ts$/, allow: { "lib/future-letters.ts": 2 } },
 ];
 const isTest = file => /^tests\//.test(file) || /^scripts\/qa\/.*\.test\.\w+$/.test(file);

@@ -92,6 +92,18 @@ test("讀記憶只有一個入口：直接讀、自己接過濾、沒說清楚�
   for (const rule of RULES.filter(one => one.always)) assert.deepEqual(Object.fromEntries(Object.entries(found[rule.name]).map(([file, lines]) => [file, lines.length])), rule.allow ?? {}, rule.name);
 });
 
+test("日曆的回憶只給日曆畫面用：引擎、路由、別的元件匯入都擋", () => {
+  const blocked = (file, text) => compareArch({}, { [file]: text }).block.join("\n");
+  for (const [file, text] of [
+    ["lib/new-engine.ts", 'import { loadDayMemories } from "./day-memories";'], ["lib/new-engine.ts", 'import { loadDayMemories } from "@/lib/day-memories";'], ["lib/deep/engine.ts", 'const all = await import("../../lib/day-memories");'],
+    ["app/api/x/route.ts", 'import * as memories from "../../../lib/day-memories";'], ["components/calendar-app.tsx", 'export { loadDayMemories } from "@/lib/day-memories";'], ["components/story/x.tsx", 'const { loadDayMemories } = require("../../lib/day-memories.ts");'],
+  ]) assert.match(blocked(file, text), /借用日曆的回憶/, `${file} ${text}`);
+  for (const [file, text] of [
+    ["components/calendar/day-memories.tsx", 'import { loadDayMemories } from "@/lib/day-memories";'], ["components/calendar-app.tsx", 'import { CalendarDayMemories } from "@/components/calendar/day-memories";'],
+    ["tests/memory/x.test.ts", 'import { loadDayMemories } from "../../lib/day-memories";'], ["lib/new-engine.ts", '// import "./day-memories"'],
+  ]) assert.doesNotMatch(blocked(file, text), /借用日曆的回憶/, `${file} ${text}`);
+});
+
 const entry = (name, text, more = {}) => ({ group: "私聊", name, calls: text === null ? [] : [[{ role: "system", content: text }]], ...more });
 test("提示詞：少一條禁止、少一個入口、沒組出來就擋；同意過的放行；換位置、加字不擋", () => {
   const main = [entry("打字", "你是甲。禁止替對方說話。\n- 不要編造行程。語氣自然。"), entry("通話", "禁止唸標點。")];

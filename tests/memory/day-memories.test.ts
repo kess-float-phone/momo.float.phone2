@@ -1,7 +1,12 @@
 // 日曆「那天的回憶」：照日期和來源分四類、全文、重要經歷不動記憶和召回、每個角色的私聊各歸各的
-import { calls, newChar, put } from "./helpers/memory-kit";
+import { newChar, put } from "./helpers/memory-kit";
 import test from "node:test";
 import assert from "node:assert/strict";
+import * as calendarUtils from "../../lib/calendar-utils";
+import * as dayMemories from "../../lib/day-memories";
+import { importSource, keepLocalExtras } from "../../lib/data-management/idb";
+import { kvGet, kvRemove, kvSet } from "../../lib/kv-db";
+import { mountFile } from "./helpers/mount-file";
 import { createGroupSession, pushChatMessage } from "../../lib/chat-storage";
 import { offlineEntryId } from "../../lib/chat-offline-storage";
 import { DATA_MODULES } from "../../lib/data-management/modules";
@@ -48,8 +53,13 @@ test("照那一天彙整，私聊、群聊、劇情、線下各歸各的，別�
     assert.deepEqual(dayMemoriesOn(theirs, DAY).direct, []);
 });
 
-test("看得到全文；標記、取消重要經歷會留著，記憶原文和召回不變，不呼叫任何 API", async () => {
+test("看得到全文；標記、取消重要經歷會留著，記憶原文和召回不變，不呼叫任何 API", async t => {
     const a = newChar();
+    // 從讀取之前就數：任何對外請求都算
+    let requests = 0;
+    const before = globalThis.fetch;
+    globalThis.fetch = (...args) => { requests += 1; return before(...args); };
+    t.after(() => { globalThis.fetch = before; });
     const long = "那天在海邊走了很久。".repeat(40);
     await put(a.id, "m1", long, on({ importance: 0.5 }));
     await put(a.id, "m2", "海邊撿到的貝殼", on({ importance: 0.5 }));
@@ -59,7 +69,6 @@ test("看得到全文；標記、取消重要經歷會留著，記憶原文和�
     const recall = async () => (await retrieveMemoriesForPrompt(a.id, "海邊", loadMemoryConfig())).map(entry => entry.id);
     const stored = await loadMemoryEntries(a.id), ranked = await recall();
     const untouched = (entries: typeof stored) => entries.map(({ id, content, importance, updatedAt, metadata }) => ({ id, content, importance, updatedAt, milestone: Object.keys(metadata ?? {}).filter(key => /milestone/i.test(key)) }));
-    calls.length = 0;
     assert.equal(loadMilestones().has("m1"), false);
     setMilestone("m1", true);
     assert.equal(loadMilestones().has("m1"), true, "重讀還在");
@@ -68,7 +77,9 @@ test("看得到全文；標記、取消重要經歷會留著，記憶原文和�
     assert.deepEqual(await recall(), ranked);
     setMilestone("m1", false);
     assert.equal(loadMilestones().has("m1"), false);
-    assert.equal(calls.length, 0);
+    await loadDayMemories([a.id]);
+    await new Promise(resolve => setTimeout(resolve, 20));
+    assert.equal(requests, 0);
     assert.ok(JSON.stringify(DATA_MODULES.find(item => item.id === "memory")).includes(DAY_MEMORY_MILESTONES_KEY), "跟著備份");
 });
 
@@ -82,4 +93,50 @@ test("每個角色的私聊記憶各歸各的：看一個人不會帶到別人�
     assert.deepEqual(both.map(item => `${item.characterId}:${item.id}`).sort(), [`${a.id}:pa`, `${b.id}:pb`].sort());
     // 看過不會寫進對方那邊
     assert.deepEqual((await loadMemoryEntries(b.id)).map(entry => entry.id), ["pb"]);
+});
+
+test("角色編號裡有換行：畫面照原樣傳，不會切成兩個角色讀到別人的私聊", async () => {
+    // 每個 newChar 會換掉角色名單，這裡只看記憶，不需要名單
+    const a = newChar(), b = newChar(), odd = `${a.id}\n${b.id}`;
+    // 這裡的角色沒寫時區：用 UTC 中午，在哪個時區跑都是同一天
+    const noon = `${DAY}T12:00:00Z`;
+    await put(a.id, "ha", "第一位的私事", { createdAt: noon, metadata: { private: true } });
+    await put(b.id, "hb", "第二位的私事", { createdAt: noon, metadata: { private: true } });
+    await put(odd, "ho", "編號有換行那位的", { createdAt: noon });
+    const app = mountFile("components/calendar/day-memories.tsx", "CalendarDayMemories", { "@/lib/day-memories": dayMemories, "@/lib/calendar-utils": calendarUtils });
+    const draw = () => app.render({ characters: [{ id: odd, name: "阿怪" }], date: DAY, showNames: false, onOpen() {} });
+    draw().find(node => node.props.className === "calendar-memories-toggle")!.props.onClick();
+    const shown = () => draw().filter(node => node.props.className === "calendar-memories-row").map(node => JSON.stringify(node.props.children)).join("");
+    let text = "";
+    for (let i = 0; i < 200 && !text; i += 1) { await new Promise(resolve => setTimeout(resolve, 5)); text = shown(); }
+    assert.ok(text.includes("編號有換行那位的"), text);
+    assert.ok(!text.includes("私事"), text);
+});
+
+test("重要經歷的備份還原：空的手機接得回來，合併和雲端恢復兩邊標的都留著", async () => {
+    const restore = (value: string, overwrite = false, cloud = false) => importSource({ type: "kv", records: [{ key: DAY_MEMORY_MILESTONES_KEY, value }] } as never, overwrite, undefined, undefined, false, cloud);
+    const marks = () => [...loadMilestones()].sort();
+    const mark = (...ids: string[]) => { kvRemove(DAY_MEMORY_MILESTONES_KEY); for (const id of ids) setMilestone(id, true); return kvGet(DAY_MEMORY_MILESTONES_KEY) ?? "[]"; };
+    const backup = mark("theirs", "both");
+
+    kvRemove(DAY_MEMORY_MILESTONES_KEY);
+    await restore(backup);
+    assert.deepEqual(marks(), ["both", "theirs"], "沒有這個鍵");
+    mark("x"); setMilestone("x", false);
+    await restore(backup);
+    assert.deepEqual(marks(), ["both", "theirs"], "全部取消過、剩空清單");
+
+    for (const [mode, overwrite, cloud] of [["合併", false, false], ["雲端保留手機上多的", true, true]] as const) {
+        mark("mine", "both");
+        await restore(backup, overwrite, cloud);
+        assert.deepEqual(marks(), ["both", "mine", "theirs"], mode);
+        mark("mine");
+        await restore("[]", overwrite, cloud);
+        assert.deepEqual(marks(), ["mine"], `${mode}：備份是空的`);
+    }
+    assert.deepEqual(JSON.parse(keepLocalExtras(DAY_MEMORY_MILESTONES_KEY, mark("mine"), backup)).map((item: { id: string }) => item.id).sort(), ["both", "mine", "theirs"]);
+    // 早先的純字串照讀
+    kvSet(DAY_MEMORY_MILESTONES_KEY, '["old"]');
+    setMilestone("new", true);
+    assert.deepEqual(marks(), ["new", "old"]);
 });

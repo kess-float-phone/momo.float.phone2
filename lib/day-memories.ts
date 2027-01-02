@@ -99,10 +99,14 @@ export function dayMemoriesOn(all: readonly DayMemory[], date: string): Record<D
 export const DAY_MEMORY_MILESTONES_KEY = "float_memory_milestones_v1";
 registerKvMigration(DAY_MEMORY_MILESTONES_KEY);
 
+/** 存成一筆一個 { id }：還原和雲端同步是照 id 合併清單的（data-management/idb），兩邊標的都留得住。純字串是早先的寫法 */
 export function loadMilestones(): ReadonlySet<string> {
     try {
         const saved: unknown = JSON.parse(kvGet(DAY_MEMORY_MILESTONES_KEY) ?? "[]");
-        return new Set(Array.isArray(saved) ? saved.filter((id): id is string => typeof id === "string") : []);
+        return new Set(Array.isArray(saved) ? saved.flatMap(item => {
+            const id: unknown = typeof item === "string" ? item : (item as { id?: unknown } | null)?.id;
+            return typeof id === "string" ? [id] : [];
+        }) : []);
     } catch { return new Set(); }
 }
 
@@ -110,6 +114,6 @@ export function setMilestone(memoryId: string, on: boolean): ReadonlySet<string>
     const next = new Set(loadMilestones());
     if (on) next.add(memoryId);
     else next.delete(memoryId);
-    kvSet(DAY_MEMORY_MILESTONES_KEY, JSON.stringify([...next]));
+    kvSet(DAY_MEMORY_MILESTONES_KEY, JSON.stringify([...next].map(id => ({ id }))));
     return next;
 }
