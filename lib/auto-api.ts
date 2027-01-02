@@ -129,7 +129,7 @@ export function listAutoApiFeatures(): AutoApiFeature[] {
     }, number: { label: "隔多久寫一篇", unit: "小時", value: diary.intervalHours, min: 1, max: 720, set: value => saveDiaryEntryTimerSettings(applyDiaryTimerPatch(loadDiaryEntryTimerSettings(), { intervalHours: value }, allIds, Date.now())) } },
     { id: "schedule", group: "life", name: "自動排行程", desc: "這週還沒排的日子一次排完", ...each(schedules), cost: scheduleOn ? `約每週 ${scheduleOn} 次` : none, people: schedules, setPerson: (id, value) => setAutoScheduleEnabled(id, value > 0) },
     { id: "calendar", group: "life", name: "打開日曆時排行程", desc: "打開日曆，那週空著就排", on: calendar.autoGenerateEnabled, status: calendar.autoGenerateEnabled ? "開" : "關", cost: calendar.autoGenerateEnabled ? "看到空的那週用 1 次" : none, toggle: on => saveCalendarConfig({ ...loadCalendarConfig(), autoGenerateEnabled: on }) },
-    { id: "apps", group: "life", name: "安裝的 App 定時工作", desc: "從應用市場裝的 App 自己排的", on: tasks > 0, status: tasks ? `${tasks} 個` : "沒有", cost: tasks ? "看那個 App 怎麼寫，算不準" : none, go: { label: "打開應用市場", app: "appmarket" } },
+    { id: "apps", group: "life", name: "App 的定時工作", desc: "從應用市場裝的 App 自己排的", on: tasks > 0, status: tasks ? `${tasks} 個` : "沒有", cost: tasks ? "看那個 App 怎麼寫，算不準" : none, go: { label: "打開應用市場", app: "appmarket" } },
 
     { id: "mood", group: "reply", name: "心情評估", desc: "回完再想一次他現在的心情", ...each(moods), cost: moods.some(p => p.value) ? "開著的角色，每次回覆多 1 次" : none, people: moods, setPerson: (id, value) => setMoodTrackEnabled(id, value > 0) },
     { id: "wallet", group: "reply", name: "錢包記帳", desc: "照他做完的行程估花了多少", ...each(wallets), cost: wallets.some(p => p.value) ? "有行程做完時多 1 次，最快隔 30 分鐘" : none, people: wallets, setPerson: (id, value) => setCharWalletEnabled(id, value > 0) },

@@ -59,26 +59,33 @@ export function MessageMenu({ items }: { items: MessageMenuItem[] }) {
     useLayoutEffect(() => {
         const menu = menuRef.current, bubble = markRef.current?.parentElement;
         if (!host || !menu || !bubble) return;
-        const rect = bubble.getBoundingClientRect(), frame = host.getBoundingClientRect();
-        const head = host.querySelector(":scope > .page-header")?.getBoundingClientRect();
-        const dock = host.querySelector(":scope > .chat-input-bar")?.getBoundingClientRect();
-        const grid = messageMenuGrid(items.length, frame.width, Number(getComputedStyle(menu).getPropertyValue("--app-text-scale")) || 1);
-        menu.style.setProperty("--msg-menu-columns", String(grid.columns));
-        menu.style.setProperty("--msg-menu-cell", `${grid.cell}px`);
-        const width = menu.offsetWidth;
-        // 群聊的名字在泡泡上面，也不要蓋到
-        const name = bubble.parentElement?.querySelector(":scope > .chat-group-sender-name")?.getBoundingClientRect();
-        const { top, side } = placeMessageMenu({ top: name?.height ? Math.min(name.top, rect.top) : rect.top, bottom: rect.bottom }, menu.offsetHeight, {
-            top: (head?.height ? head.bottom : frame.top) + 6,
-            bottom: (dock?.height ? dock.top : frame.bottom) - 6,
-        });
-        // 靠自己那側的泡泡邊對齊，不超出畫面
-        const wanted = rect.left + rect.width / 2 > frame.left + frame.width / 2 ? rect.right - width : rect.left;
-        menu.style.top = `${top}px`;
-        menu.style.right = "auto";
-        menu.style.left = `${Math.max(frame.left + EDGE, Math.min(wanted, frame.right - EDGE - width))}px`;
-        menu.dataset.side = side;
-        menu.dataset.ready = "";
+        const place = () => {
+            const rect = bubble.getBoundingClientRect(), frame = host.getBoundingClientRect();
+            const head = host.querySelector(":scope > .page-header")?.getBoundingClientRect();
+            const dock = host.querySelector(":scope > .chat-input-bar")?.getBoundingClientRect();
+            const grid = messageMenuGrid(items.length, frame.width, Number(getComputedStyle(menu).getPropertyValue("--app-text-scale")) || 1);
+            menu.style.setProperty("--msg-menu-columns", String(grid.columns));
+            menu.style.setProperty("--msg-menu-cell", `${grid.cell}px`);
+            const width = menu.offsetWidth;
+            // 群聊的名字在泡泡上面，也不要蓋到
+            const name = bubble.parentElement?.querySelector(":scope > .chat-group-sender-name")?.getBoundingClientRect();
+            const { top, side } = placeMessageMenu({ top: name?.height ? Math.min(name.top, rect.top) : rect.top, bottom: rect.bottom }, menu.offsetHeight, {
+                top: (head?.height ? head.bottom : frame.top) + 6,
+                bottom: (dock?.height ? dock.top : frame.bottom) - 6,
+            });
+            // 靠自己那側的泡泡邊對齊，不超出畫面
+            const wanted = rect.left + rect.width / 2 > frame.left + frame.width / 2 ? rect.right - width : rect.left;
+            menu.style.top = `${top}px`;
+            menu.style.right = "auto";
+            menu.style.left = `${Math.max(frame.left + EDGE, Math.min(wanted, frame.right - EDGE - width))}px`;
+            menu.dataset.side = side;
+            menu.dataset.ready = "";
+        };
+        place();
+        // 選單開著時轉向或換寬度：重排，不然會超出畫面
+        const watch = new ResizeObserver(place);
+        watch.observe(host);
+        return () => watch.disconnect();
     }, [host, items.length]);
 
     return (

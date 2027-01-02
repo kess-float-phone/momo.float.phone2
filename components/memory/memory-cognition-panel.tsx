@@ -43,20 +43,20 @@ const iconButton = { border: "none", background: "transparent", color: "inherit"
 
 function TextEditor({ draft, onDraft, onSubmit, onCancel, limit = ITEM_TEXT_LIMIT }: { draft: string; onDraft: (text: string) => void; onSubmit: () => void; onCancel: () => void; limit?: number }) {
     return (
-        <div style={{ display: "flex", gap: 6, alignItems: "center", marginTop: 6 }}>
+        <div style={{ display: "flex", gap: 22, alignItems: "center", margin: "6px 0" }}>
             <input
                 className="ui-input"
-                style={{ flex: 1, minWidth: 0 }}
+                style={{ flex: 1, minWidth: 0, minHeight: 44 }}
                 value={draft}
                 maxLength={limit}
                 autoFocus
                 onChange={event => onDraft(event.target.value)}
                 onKeyDown={event => { if (event.key === "Enter" && !event.nativeEvent.isComposing) onSubmit(); }}
             />
-            <button aria-label="確定" onClick={onSubmit} disabled={!draft.trim()} style={iconButton}>
+            <button aria-label="確定" onClick={onSubmit} disabled={!draft.trim()} className="tap-44 tap-44-lg" style={iconButton}>
                 <Check size={16} />
             </button>
-            <button aria-label="取消" onClick={onCancel} style={iconButton}>
+            <button aria-label="取消" onClick={onCancel} className="tap-44 tap-44-lg" style={iconButton}>
                 <X size={16} />
             </button>
         </div>
@@ -114,16 +114,16 @@ function ImpressionProfileCard({ characterId, onNotice }: { characterId: string;
                                 <TextEditor draft={draft} onDraft={setDraft} onSubmit={submit} onCancel={() => setEditing(null)} limit={PROFILE_FIELD_MAX} />
                             </>
                         ) : (
-                            <div style={{ display: "flex", alignItems: "flex-start", gap: 6 }}>
+                            <div className="mem-cog-row">
                                 <div className="ts-12 leading-[1.7]" style={{ flex: 1, minWidth: 0 }}>
                                     <span className="text-secondary">{field.label}：{text ? "" : "還沒有內容"}</span>{text}
                                     {text && data.manual.includes(field.id) ? <span className="mem-origin-badge is-manual" style={{ marginLeft: 6 }}>手動</span> : null}
                                 </div>
-                                <button aria-label={`編輯${field.label}`} onClick={() => { setEditing(field.id); setDraft(text ?? ""); }} style={iconButton}>
+                                <button aria-label={`編輯${field.label}`} onClick={() => { setEditing(field.id); setDraft(text ?? ""); }} className="tap-44 tap-44-lg" style={iconButton}>
                                     <Edit3 size={14} />
                                 </button>
                                 {text ? (
-                                    <button aria-label={`清空${field.label}`} onClick={() => setClearing(field.id)} style={{ ...iconButton, color: "#e5484d" }}>
+                                    <button aria-label={`清空${field.label}`} onClick={() => setClearing(field.id)} className="tap-44 tap-44-lg" style={{ ...iconButton, color: "#e5484d" }}>
                                         <Trash2 size={14} />
                                     </button>
                                 ) : null}
@@ -259,7 +259,7 @@ export function MemoryCognitionPanel({ characterId, onNotice }: { characterId: s
                                         setDraft("");
                                         setAdding(block.id);
                                     }}
-                                    style={{ border: "none", background: "transparent", color: "inherit", display: "flex", padding: 4 }}
+                                    className="tap-44 tap-44-lg" style={iconButton}
                                 >
                                     <Plus size={16} />
                                 </button>
@@ -273,7 +273,7 @@ export function MemoryCognitionPanel({ characterId, onNotice }: { characterId: s
                             return (
                                 <div key={`${index}-${item.text}`} style={{ padding: "4px 0" }}>
                                     {isEditing ? renderEditor(() => submitEdit(block.id, index)) : (
-                                        <div style={{ display: "flex", alignItems: "flex-start", gap: 6 }}>
+                                        <div className="mem-cog-row">
                                             <div className="ts-12 leading-[1.7]" style={{ flex: 1, minWidth: 0 }}>
                                                 {item.text}
                                                 {(item.manual || item.edited) && <span className="mem-origin-badge is-manual" style={{ marginLeft: 6 }}>{item.manual ? "手動" : "改過"}</span>}
@@ -282,14 +282,14 @@ export function MemoryCognitionPanel({ characterId, onNotice }: { characterId: s
                                             <button
                                                 aria-label="編輯"
                                                 onClick={() => { setAdding(null); setEditing({ block: block.id, index }); setDraft(item.text); }}
-                                                style={{ border: "none", background: "transparent", color: "inherit", display: "flex", padding: 4 }}
+                                                className="tap-44 tap-44-lg" style={iconButton}
                                             >
                                                 <Edit3 size={14} />
                                             </button>
                                             <button
                                                 aria-label="刪除"
                                                 onClick={() => setConfirmDelete({ block: block.id, index, text: item.text })}
-                                                style={{ border: "none", background: "transparent", color: "#e5484d", display: "flex", padding: 4 }}
+                                                className="tap-44 tap-44-lg" style={{ ...iconButton, color: "#e5484d" }}
                                             >
                                                 <Trash2 size={14} />
                                             </button>

@@ -135,7 +135,7 @@
 .package-app-shell .page-back-btn .lucide:not(.ui-back-icon) { width: 29px; height: 29px; stroke-width: .85; }
 .package-app-shell .page-header-right .lucide { stroke-width: 1.05; }
 .package-app-shell .page-header-right .lucide-plus { stroke-width: .95; }
-.package-app-shell .page-header-right .pkg-icon-btn + .pkg-icon-btn { margin-inline: -1.2px 1.4px; }
+.package-app-shell .page-header-right .pkg-icon-btn + .pkg-icon-btn { margin-inline: 0 .2px; }
 .pkg-body .lucide-chevron-right { width: 10px; height: 10px; stroke-width: 1.95; }
 .pkg-icon-btn {
   display: grid;
@@ -286,7 +286,7 @@
 }
 .package-app-shell .pkg-btn { font: var(--float-weight, 400) calc(var(--type-body) * var(--app-text-scale, 1))/1.5 var(--pkg-serif); color: var(--pkg-ink); letter-spacing: .05em; }
 .package-app-shell .pkg-btn-primary { border-color: var(--pkg-rim); background: var(--pkg-fill); }
-.package-app-shell .pkg-btn-danger { color: var(--pkg-alert); }
+.package-app-shell .pkg-btn-danger { color: color-mix(in srgb, var(--pkg-alert) 76%, var(--c-text-title)); }
 .pkg-btn:disabled { opacity: .55; cursor: default; }
 .pkg-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .pkg-actions > * { flex: 1 1 auto; }

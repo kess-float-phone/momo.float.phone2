@@ -8,7 +8,10 @@ module.exports = (page, { open, reload }) => {
   /** 看得到、沒被蓋住、能按的開關，從上到下；同名的加編號 */
   const SWITCHES = `() => { const seen = {}; return [...document.querySelectorAll('[role="switch"]')].filter(e => !e.disabled && e.getBoundingClientRect().width).map(e => { let row = e; while (row.parentElement && row.parentElement.querySelectorAll('[role="switch"]').length === 1) row = row.parentElement; const said = (window.__ui.name(e) || row.innerText.split("\\n")[0]).slice(0, 30); seen[said] = (seen[said] ?? 0) + 1; return [seen[said] > 1 ? said + "#" + seen[said] : said, e]; }); }`;
   return {
-    touch, tap, reload,
+    touch, tap, reload, wait,
+    /** 驗收平常關著動態量；要看動畫的那幾條自己打開，量完關回去 */
+    motion: on => page().emulateMedia({ reducedMotion: on ? "no-preference" : "reduce" }),
+    count: sel => run(q => document.querySelectorAll(q).length, sel),
     roomTop: state => run(s => window.__ui.roomTop(s), state),
     open: async (id, where) => { const miss = await open(id, where); if (miss) throw new Error(miss); },
     press: async text => { for (let i = 0; i < 5; i++) { if (await touch(text)) return wait(500); await wait(300); } throw new Error(`點不到「${text}」（沒有，或被別的東西蓋住）`); },

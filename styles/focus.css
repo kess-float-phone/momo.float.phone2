@@ -120,7 +120,7 @@
   color: transparent;
   background: radial-gradient(circle at 50% .462em, var(--dot)), radial-gradient(circle at 50% .832em, var(--dot));
 }
-.fcs-progress { position: absolute; top: calc(50% + var(--d) * .16); font-size: var(--art-small); }
+.fcs-progress { position: absolute; top: calc(50% + var(--d) * .16 - 3px); font-size: var(--art-small); }
 .fcs-clock[data-paused="1"] .fcs-arc { opacity: .45; }
 .fcs-clock[data-paused="1"] .fcs-hand { opacity: .72; }
 
@@ -146,7 +146,7 @@
   cursor: pointer;
 }
 .fcs-chip { min-height: 44px; color: var(--fcs-on-cloud); font-size: calc(var(--type-body) * var(--app-text-scale, 1)); letter-spacing: -.01em; display: grid; place-items: center; }
-.fcs-chip > span { padding: calc(.36em + .8px) 1.26em calc(.36em - 1.3px); border: 1px solid transparent; border-radius: 99px; white-space: nowrap; }
+.fcs-chip > span { padding: calc(.36em + .2px) 1.26em calc(.36em - .7px); border: 1px solid transparent; border-radius: 99px; white-space: nowrap; }
 /* 選中的外框是獨立一片，換時長時滑過去 */
 .fcs-chips { position: relative; top: .7px; }
 .fcs-pill { position: absolute; inset: 0 auto 0 0; width: 33.3333%; display: grid; place-items: center; pointer-events: none; font-size: calc(var(--type-body) * var(--app-text-scale, 1)); letter-spacing: -.01em; transition: transform 300ms cubic-bezier(.3, 0, .1, 1); }
@@ -230,6 +230,8 @@
 .fcs-btn::after { content: ""; position: absolute; inset: -3px; border-radius: 99px; }
 .fcs-btn-in { translate: 0 .5px; display: flex; align-items: center; gap: 11px; }
 .fcs-btn-in > svg { translate: 0 -1px; }
+.fcs-btn:not(.fcs-btn-quiet) > .fcs-btn-in { margin-inline-start: -2.4px; }
+@media (max-width: 360px) { .fcs-chip > span { padding: calc(.36em - .2px) .8em calc(.36em - .3px); } }
 .fcs-btn-quiet { gap: 8px; border-color: var(--fcs-line-soft); letter-spacing: 0; }
 .fcs-btn:disabled { opacity: .6; cursor: default; }
 :is(.fcs-btn, .fcs-chip, .fcs-stats) { transition: scale 160ms ease-out, opacity 160ms ease-out; }
@@ -281,12 +283,12 @@
   & .fcs-clock { --fcs-ink: #fff; --fcs-ink-title: #fff; }
   & .fcs-ring { background-image: url("/art/focus/ring-dark.webp"); }
   & .fcs-ticks { stroke: rgb(255 255 255 / 92%); }
-  /* 這行往上讓開地平線的亮光，字後面只留很淡、很散的暗暈 */
-  & .fcs-progress { translate: 0 -3px; text-shadow: 0 0 12px rgb(40 48 60 / 45%), 0 0 26px rgb(40 48 60 / 35%); }
+  /* 字後面只留很淡、很散的暗暈 */
+  & .fcs-progress { text-shadow: 0 0 12px rgb(40 48 60 / 45%), 0 0 26px rgb(40 48 60 / 35%); }
   @container (max-height: 720px) {
     & .fcs-face-text { translate: 0 -9px; }
     & .fcs-clock::before { background: linear-gradient(rgb(255 255 255 / 9%), rgb(255 255 255 / 5%) 36%, rgb(24 30 39 / 10%) 50%, rgb(24 30 39 / 20%) 63%, rgb(24 30 39 / 20%) 70%, rgb(255 255 255 / 4%) 88%, rgb(255 255 255 / 8%)); }
-    & .fcs-progress { translate: 0 -5px; }
+    & .fcs-progress { translate: 0 -2px; }
   }
   & .fcs-avatar { background: rgb(255 255 255 / 10%); }
   & .fcs-stats { border-top-color: rgb(255 255 255 / 87%); }

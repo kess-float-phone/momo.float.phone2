@@ -13,7 +13,7 @@ export function RowMenu({ title, items }: { title: string; items: RowMenuItem[] 
     const button = useRef<HTMLButtonElement>(null);
     // 卡片有毛玻璃，直接放在裡面會被關在那張卡片裡：掛到外面那層。
     // 設定頁掛在 .settings-inner，跟那頁其他彈窗同一層，字體、後面退淡才一樣；掛到手機殼就拿不到
-    const host = () => button.current?.closest<HTMLElement>(".settings-inner, .chat-room-wrapper[data-room-art], .phone-shell") ?? document.body;
+    const host = () => button.current?.closest<HTMLElement>(".settings-inner, .chat-info-sky, .chat-room-wrapper[data-room-art], .phone-shell") ?? document.body;
     return (
         <>
             <button ref={button} type="button" className="ui-row-menu" aria-label={`${title} 的選單`} onClick={() => setOpen(true)}><MoreHorizontal size={18} strokeWidth={1.6} /></button>

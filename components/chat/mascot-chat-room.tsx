@@ -332,7 +332,7 @@ function MascotInfoPanel({
                                     style={{ opacity: chat.isThinking ? 0.55 : 1 }}
                                 >
                                     <span className="menu-label truncate">{session.title}{active ? "（目前）" : ""}</span>
-                                    <span className="menu-desc">{new Date(session.updatedAt).toLocaleString()}</span>
+                                    <span className="menu-desc">{new Date(session.updatedAt).toLocaleString("zh-TW")}</span>
                                 </button>
                                 <button
                                     type="button"

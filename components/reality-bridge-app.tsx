@@ -921,7 +921,7 @@ export function RealityBridgeApp({ onClose, onNotice }: {
         <i>1</i>
         <div className="rb-substep-body">
           <p><b>新建自動化</b>：開啟系統「捷徑」→「自動化」→ 新建，觸發條件按需選擇。</p>
-          <div className="rb-kv"><span className="rb-eg">示例</span><span>收到包含“消費”的簡訊時</span></div>
+          <div className="rb-kv"><span className="rb-eg">範例</span><span>收到包含“消費”的簡訊時</span></div>
         </div>
       </div>
       <div className="rb-substep">
@@ -2066,7 +2066,7 @@ export function RealityBridgeApp({ onClose, onNotice }: {
                     <i>1</i>
                     <div className="rb-substep-body">
                       <p><b>新建自動化</b>：在「捷徑 → 自動化」新建，觸發時機按資料特點選擇。</p>
-                      <div className="rb-kv"><span className="rb-eg">示例</span><span>電量 → 「充電時」+「每小時」；健康資料 → 每天早晚各一次</span></div>
+                      <div className="rb-kv"><span className="rb-eg">範例</span><span>電量 → 「充電時」+「每小時」；健康資料 → 每天早晚各一次</span></div>
                     </div>
                   </div>
                   <div className="rb-substep">

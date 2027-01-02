@@ -16,6 +16,7 @@
     --mo-panel-back: blur(14px);
     /* 貼文選單會疊到照片：跟右上選單同一種淡白玻璃、深字 */
     --mo-pop: rgb(236 242 252 / 72%);
+    --mo-pop-solid: rgb(236 242 252 / 95%); /* 疊在貼文玻璃裡的選單：裡層的模糊不會生效，底要夠實才不會透出後面的字 */
     --mo-pop-back: blur(16px);
     --mo-solid: #2f3856;
     --mo-chip: rgb(255 255 255 / 10%);
@@ -149,13 +150,17 @@
     .moment-art-actions { position: relative; display: flex; align-items: center; justify-content: flex-start; min-height: 24px; margin: 6.7px 0 0 !important; padding: 0 20.4px 0 42.7px; }
     .moment-art-actions > button:not(.feed-post-action-menu *) { position: relative; display: flex; flex: none; align-items: center; height: 24px; padding: 0; border: 0; background: none; color: var(--mo-paper); opacity: 1; }
     .moment-art-actions > button::after { content: ""; position: absolute; inset: -10px -9px; }
+    .moment-art-actions > .feed-post-like-btn::after { inset: -10px -4px -10px -26px; }
+    .moment-art-actions > :is(.feed-post-comment-btn, .feed-post-more-btn)::after { inset: -10px -20px -10px -14px; }
     .moment-art-actions > button > svg { stroke-width: .95; }
     .moment-art-count { position: relative; top: -1.3px; color: var(--mo-paper); font: var(--float-weight, 400) calc(var(--type-note) * var(--app-text-scale, 1))/1 var(--sky-num); }
     .feed-post-like-btn { width: 16px; }
     .feed-post-like-btn[aria-pressed="true"] { color: var(--mo-peach) !important; }
     .moment-art-actions > .moment-art-count { margin-inline-start: 5.6px; }
-    .moment-art-actions > .moment-art-count::after { inset: -10px -8px -10px -2px; }
+    .moment-art-actions > .moment-art-count::after { inset: -10px -35px -10px -2px; }
     .feed-post-comment-btn { margin-inline-start: 24.1px; }
+    .moment-art-actions > .moment-art-count + .feed-post-comment-btn { margin-inline-start: 46px; }
+    .moment-art-actions > .moment-art-count + .feed-post-comment-btn::after { inset: -10px -24px -10px -10px; } /* 讓出左邊，讚數才有滿 44 可以按 */
     .feed-post-comment-btn .moment-art-count { margin-inline-start: 4px; }
     .feed-post-more-btn { margin-inline-start: auto; }
 
@@ -173,7 +178,7 @@
     .feed-comment-reply-target { font-size: inherit; }
     .feed-comment-meta { font: var(--float-weight, 400) calc(var(--type-note) * var(--app-text-scale, 1))/1.4 var(--sky-num); color: var(--mo-muted); }
     .feed-comment-reply-btn { position: relative; }
-    .feed-comment-reply-btn::after { content: ""; position: absolute; inset: -14px -10px; }
+    .feed-comment-reply-btn::after { content: ""; position: absolute; inset: -17px -11px; }
     .moment-art-write { width: 100%; min-height: 40px; margin: 10px 0 4px; padding: 0 16px; border: 1px solid var(--mo-line); border-radius: 999px; background: rgb(255 255 255 / 7%); color: var(--mo-muted); text-align: start; font: var(--float-weight, 400) calc(var(--type-help) * var(--app-text-scale, 1))/1.4 var(--sky-sans); }
   }
   .moments-art :is(.feed-post-more-btn, .feed-like-summary-icon, .feed-like-summary-text, .feed-comment-author, .feed-comment-reply-target, .feed-post-photo-description, .feed-post-location, .feed-inline-translation-toggle) { opacity: 1; }
@@ -214,7 +219,7 @@
   .moments-menu .moments-menu-item:disabled { opacity: .6; }
 
   /* ── 選單、留言輸入、發文、彈窗 ── */
-  .moments-art .moment-art-actions .feed-post-action-menu { top: auto; right: 14px; bottom: 32px; border-radius: 18px; background: var(--mo-pop); border-color: var(--mo-line); box-shadow: none; backdrop-filter: var(--mo-pop-back); -webkit-backdrop-filter: var(--mo-pop-back); }
+  .moments-art .moment-art-actions .feed-post-action-menu { top: auto; right: 14px; bottom: 32px; border-radius: 18px; background: var(--mo-pop-solid); border-color: var(--mo-line); box-shadow: none; backdrop-filter: var(--mo-pop-back); -webkit-backdrop-filter: var(--mo-pop-back); }
   .moments-art .feed-post-action-menu button { min-height: 44px; padding-inline: 12px; font: var(--float-weight, 400) calc(var(--type-help) * var(--app-text-scale, 1))/1.4 var(--sky-serif); }
   .moments-art .feed-comment-modal-backdrop { background: var(--mo-scrim); }
   :is(.moments-art, .moments-modal) {
@@ -292,6 +297,7 @@
     --mo-panel-back: blur(12px) brightness(.76);
     --mo-menu-back: blur(12px) brightness(.5);
     --mo-pop: rgb(255 255 255 / 16%);
+    --mo-pop-solid: rgb(52 58 67 / 95%);
     --mo-pop-back: blur(12px) brightness(.3);
     --mo-behind: .4;
     --mo-glass: rgb(46 55 70 / 56%);
@@ -443,10 +449,10 @@
 .chat-app[data-own~="var-page-body-bg"]:not(#_) .moments-art { --c-page-body-bg: var(--own-page-body-bg); }
 .chat-app[data-own~="var-header-bg"]:not(#_) :is(.moments-art, .moments-art > .page-header) { --c-header-bg: var(--own-header-bg); }
 .chat-app[data-own~="var-text-title"]:not(#_) .moments-art > .page-header { --c-text-title: var(--own-text-title); }
-.chat-app[data-own~="var-card"]:not(#_) .moments-art { --mo-glass: var(--own-card); --mo-panel: var(--own-panel, var(--own-card)); --mo-pop: var(--mo-panel); }
-.chat-app[data-own~="var-panel"]:not(#_) .moments-art { --mo-panel: var(--own-panel); --mo-pop: var(--own-panel); }
-.chat-app[data-own~="veil-light"]:not(#_) .moments-art { --mo-glass: rgb(248 249 252 / 66%); --mo-panel: var(--own-panel, rgb(248 249 252 / 78%)); --mo-pop: var(--own-panel, rgb(248 249 252 / 92%)); }
-.chat-app[data-own~="veil-dark"]:not(#_) .moments-art { --mo-glass: rgb(20 26 40 / 52%); --mo-panel: var(--own-panel, rgb(20 26 40 / 64%)); --mo-pop: var(--own-panel, rgb(20 26 40 / 88%)); }
+.chat-app[data-own~="var-card"]:not(#_) .moments-art { --mo-glass: var(--own-card); --mo-panel: var(--own-panel, var(--own-card)); --mo-pop: var(--mo-panel); --mo-pop-solid: var(--mo-panel); }
+.chat-app[data-own~="var-panel"]:not(#_) .moments-art { --mo-panel: var(--own-panel); --mo-pop: var(--own-panel); --mo-pop-solid: var(--own-panel); }
+.chat-app[data-own~="veil-light"]:not(#_) .moments-art { --mo-glass: rgb(248 249 252 / 66%); --mo-panel: var(--own-panel, rgb(248 249 252 / 78%)); --mo-pop: var(--own-panel, rgb(248 249 252 / 92%)); --mo-pop-solid: var(--own-panel, rgb(248 249 252 / 92%)); }
+.chat-app[data-own~="veil-dark"]:not(#_) .moments-art { --mo-glass: rgb(20 26 40 / 52%); --mo-panel: var(--own-panel, rgb(20 26 40 / 64%)); --mo-pop: var(--own-panel, rgb(20 26 40 / 88%)); --mo-pop-solid: var(--own-panel, rgb(20 26 40 / 88%)); }
 
 .chat-app[data-own~="feed"]:not(#_) .moments-art { --ink: var(--own-ink-feed); --soft: var(--own-soft-feed); }
 .chat-app[data-own~="var-text-title"]:not(#_) .moments-art :is(.moments-card, .feed-empty-state, .feed-comment-modal-dialog, .compose-modal, .modal-dialog, .moments-menu, .feed-post-action-menu) {

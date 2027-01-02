@@ -32,7 +32,7 @@
   --qa-accent: #425d68;
   --qa-accent-hover: #30454c;
   --qa-accent-subtle: rgba(63, 90, 101, 0.12);
-  --qa-danger: #d0564b;
+  --qa-danger: #b2423a;
   --success: #4f9e63;
 
   position: absolute;
@@ -1590,6 +1590,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
+  min-height: 44px;
   padding: 8px 12px;
   border: none;
   border-radius: 6px;
@@ -1629,6 +1630,9 @@
      瀏覽器首次跳過內容時使用預估高度，渲染後記住實際高度；不支援時自動回退。 */
   content-visibility: auto;
   contain-intrinsic-size: auto 80px;
+  /* 跳過繪製會把外面裁掉：兩旁多留 8，最邊邊那顆小按鈕才按得滿 44 */
+  margin-inline: -8px;
+  padding-inline: 8px;
 }
 
 /* 訊息操作（複製 / 編輯）：常駐在氣泡下方的小圖示，替代原來的長按選單
@@ -1636,8 +1640,11 @@
    平時壓到低透明度，不跟正文搶視線；按下才提亮。 */
 .qa-msg-actions {
   display: flex;
-  gap: 2px;
+  position: relative;
+  z-index: 1;
+  gap: 17px;
   margin-top: 2px;
+  padding-bottom: 8px;
 }
 .qa-msg-actions[data-role="user"] {
   justify-content: flex-end;
@@ -1901,11 +1908,13 @@
   align-items: center;
   gap: 8px;
 }
-.qa-sheet-head-actions .qa-sheet-btn {
+.qa-app-shell .qa-sheet-head-actions .qa-sheet-btn.qa-sheet-btn {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 5px 10px;
+  height: 38px;
+  min-height: 0;
+  padding: 0 10px;
   width: auto;
   font-size: var(--type-help);
   border-radius: 9px;
@@ -2066,18 +2075,18 @@
   margin-top: 18px;
 }
 .qa-rename-cancel {
-  height: 42px;
+  height: 44px;
   padding: 0 16px;
   border: none;
   border-radius: 9999px;
   background: transparent;
   color: var(--qa-text-secondary);
-  font-size: var(--type-body);
+  font-size: var(--type-help);
   cursor: pointer;
 }
 .qa-rename-confirm {
   min-width: 88px;
-  height: 42px;
+  height: 44px;
   justify-content: center;
   padding: 0 22px;
 }

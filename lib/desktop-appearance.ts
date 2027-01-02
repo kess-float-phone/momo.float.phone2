@@ -77,6 +77,8 @@ export function desktopSurfaces(vars: Variables) {
       style["--dock-skin-opacity"] = String(1 - numeric(vars["--desktop-dock-transparency"], 0, 100) / 100);
     }
     style[`--${part}-paint`] = paint;
+    // 沒自己調過元件底色的：壓在預設桌布日落那段的小字，底濃一點才讀得到（styles/widgets.css）
+    if (part === "widget" && paint === "var(--c-home-card)" && vars["--c-home-card"] === undefined) style["--widget-text-paint"] = "rgb(from var(--c-home-card) r g b / max(alpha, .62))";
     style[`--${part}-filter`] = radius ? `blur(calc(${radius}px + var(--desktop-blur-refresh, 0px))) saturate(var(--ui-saturate))` : "none";
     style[`--${part}-rim`] = glass ? "inset 0 0 0 1px var(--c-home-border), inset 0 1px 0 rgb(255 255 255 / 22%)" : "inset 0 0 transparent";
   }

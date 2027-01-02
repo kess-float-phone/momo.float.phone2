@@ -133,6 +133,8 @@ html[data-float-dark]:where([data-float-theme="dark"]) .phone-shell[data-app="th
 .appearance-editor .theme-section-page[data-bottom-reserve]::after { flex-basis: 20px; }
 .ac-caption, .ac-switch { justify-content: space-between; min-height: 38px; font-size: 1em; }
 .ac-caption { color: var(--ac-muted); }
+.theme-controls > :is(.ac-caption, .ac-shortcut):first-child { margin-top: -10px; } /* 這一行自己有留白 */
+.theme-interface .theme-controls:has(> .ac-range:last-child) { padding-bottom: 2px; }
 .ac-reset { min-height: 36px; color: var(--ac-muted); }
 .ac-options {
   padding: 4px;
@@ -224,7 +226,7 @@ html[data-float-dark]:where([data-float-theme="dark"]) .phone-shell[data-app="th
 .ac-image { display: grid; place-items: center; width: 100%; height: 100%; --c-desktop-icon: var(--c-icon-active); }
 .ac-image svg { opacity: 1; }
 .ac-sheet .is-label { font-size: 1em; color: var(--c-text-title); }
-.ac-sheet .is-cell input[type="url"] { color: var(--c-text-title) !important; background: color-mix(in srgb, var(--c-input) 70%, transparent) !important; font-size: .92em !important; height: 36px !important; }
+.ac-sheet .is-cell input[type="url"] { color: var(--c-text-title) !important; background: color-mix(in srgb, var(--c-input) 70%, transparent) !important; font-size: calc(var(--type-help) * var(--app-text-scale, 1)) !important; height: 36px !important; }
 .ac-sheet .is-cell button:not(.ui-card-delete,.ac-image) { font-size: .9em !important; min-height: 32px; }
 .ac-sheet .ui-card-delete { color: var(--c-icon); background: var(--c-panel); }
 .ac-sheet button:focus-visible, .ac-entry:focus-visible { outline: 2px solid var(--c-icon-active); outline-offset: -2px; }

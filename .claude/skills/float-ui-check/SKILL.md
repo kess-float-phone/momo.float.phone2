@@ -59,6 +59,11 @@ description: 改 Float 任何畫面、檢查介面、或專案負責人指出哪
 - 改了驗收程式先跑 `node scripts/qa/ui/self-test.cjs`：每條新規則要附一個做壞的畫面和一個正常的畫面。
 - 假資料要讓每種列都看得到（有資料、沒資料、關掉的），不然量到的只是空頁面。
 - 新頁面、新彈窗要在 `scripts/qa/ui/pages.cjs` 補一條路徑；新資料在 `scripts/qa/seed-page.tsx` 補。
+- 聊天室在手機上會搬到 body 底下，不在 `.chat-app`、`.phone-shell` 裡。聊天室的樣式禁止只寫在 `.chat-app` 底下；量的時候要用手機狀態（觸控、`data-portal`），電腦寬度量到的不算。
+- 全部 App 的頁面、彈窗、選單由 `node scripts/qa/ui/surfaces.cjs` 從程式碼列出來，對照 `surfaces.json` 記的路徑，寫成 `docs/qa/ui-coverage.md`（已驗收、部分、未驗收、禁改）。新的 App、頁面、彈窗沒有路徑，PR 會擋。
+- 找路用 `node scripts/qa/ui/ui-audit.cjs --url 網址 --crawl --app 名字 --minutes 7`；把找到的貼進 `pages.cjs`，再加 `--record` 跑一次。「還沒看過」只能變少。
+- 深淺色同一頁要排得一樣（「深淺排版不同」）；卡片留白、同一張卡左右切齊（「卡片上下留白不一」等四條）；有自己風格的 App 拿自己的頁面互相比（「同一個 App 不同樣」）。
+- 檢查全過以後，還要把每一頁的圖打開看整體構圖：重心、疏密、大小比例、操作位置、跟同一個 App 其他頁像不像。沒看過的頁不算驗收完成。
 - 每修一種問題，就在 `ui-rules.cjs`（看得出來的寫法）或 `in-page.js`（畫出來才知道的）加一條判斷，並在 `tests/memory/ui-rules.test.ts` 留一條修正前會失敗的測試。禁止放寬標準、加長例外清單或跳過測試來過關。
 - PR 會自動跑「介面檢查」，`check-ui` 沒過就不能合併。
 

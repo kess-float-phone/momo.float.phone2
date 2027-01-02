@@ -67,7 +67,7 @@ export function GiftPickerModal({ gifts, isGroup, recipients = [], onSend, onClo
                         type="button"
                         aria-label="關閉"
                         onClick={onClose}
-                        className="room-sheet-x w-9 h-9 rounded-full bg-[var(--c-input)] flex items-center justify-center"
+                        className="room-sheet-x w-11 h-11 rounded-full bg-[var(--c-input)] flex items-center justify-center"
                     >
                         <X size={16} />
                     </button>

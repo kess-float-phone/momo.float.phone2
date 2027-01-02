@@ -2209,7 +2209,7 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                             {/* 選擇 App 大類（可多選，不細分 minor / 起效範圍） */}
                             <div>
                                 <div className="menu-label ts-12 mb-2">選擇 App{appFilterTags.size > 0 ? `（已選 ${appFilterTags.size} 個）` : "（可多選）"}</div>
-                                <div className="flex flex-wrap gap-2">
+                                <div className="flex flex-wrap gap-x-2 gap-y-[14px]">
                                     {tagGroups.map(g => {
                                         const tag = g.tags.length > 0 ? g.tags[0] : "__universal__";
                                         const selected = appFilterTags.has(tag);
@@ -2218,8 +2218,8 @@ export function PresetManager({ isActive = true }: { isActive?: boolean } = {}) 
                                                 key={g.id}
                                                 type="button"
                                                 onClick={() => toggleFilterTag(tag)}
-                                                className={`inline-flex items-center justify-center gap-1 rounded-full border px-3 py-1.5 text-xs transition-all active:scale-95 ${selected ?"border-[var(--c-icon-active)] bg-(--c-icon-active) text-[var(--c-on-active,#fff)]" : "border-[color-mix(in_srgb,var(--c-text-title)_16%,transparent)] bg-[var(--c-panel)] text-[var(--c-text-title)] hover:bg-[var(--c-input)]"}`}
-                                                data-hg-chip={selected ? "on" : "off"}
+                                                className="ui-chip"
+                                                data-selected={selected ? "" : undefined}
                                                 aria-pressed={selected}
                                             >
                                                 {g.label}

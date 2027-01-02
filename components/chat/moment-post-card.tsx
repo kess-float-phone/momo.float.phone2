@@ -713,7 +713,7 @@ export function MomentPostCard({ post, fresh = false, modalClassName = "", onUpd
                                                     >
                                                         回覆
                                                     </button>
-                                                    <div className="ml-auto flex items-center gap-1 -mr-[6px]">
+                                                    <div className="ml-auto flex items-center gap-[18px] -mr-[6px]">
                                                         <button
                                                             type="button"
                                                             title="編輯"
@@ -798,7 +798,7 @@ export function MomentPostCard({ post, fresh = false, modalClassName = "", onUpd
                                                                     >
                                                                         回覆
                                                                     </button>
-                                                                    <div className="ml-auto flex items-center gap-1 -mr-[6px]">
+                                                                    <div className="ml-auto flex items-center gap-[18px] -mr-[6px]">
                                                                         <button
                                                                             type="button"
                                                                             title="編輯"

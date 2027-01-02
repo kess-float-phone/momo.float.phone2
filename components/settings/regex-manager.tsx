@@ -602,7 +602,7 @@ export function RegexManager({ isActive = true }: { isActive?: boolean } = {}) {
                                         <span className="menu-desc truncate">{group.description || `${group.rules?.length || 0} 個規則`}</span>
                                     </div>
                                     <div className="flex items-center justify-between gap-2">
-                                        <span className="menu-desc ts-12">規則 {group.rules?.length || 0}</span>
+                                        <span className="menu-desc ts-12">{group.description ? `規則 ${group.rules?.length || 0}` : ""}</span>
                                         <ChevronLeft size={16} className="opacity-40" style={{ transform: "rotate(180deg)" }} />
                                     </div>
                                 </div>

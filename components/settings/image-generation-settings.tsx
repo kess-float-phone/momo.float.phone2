@@ -870,9 +870,9 @@ export function ImageGenerationSettings() {
                     /* --- OpenAI 模式配置面板 --- */
                     <>
                         <div className="flex flex-col gap-2 rounded-xl bg-[var(--c-input)]/40 p-3 border border-[var(--c-card-border)]">
-                            <div className="flex flex-col items-stretch gap-2 sm:flex-row sm:items-center sm:justify-between">
+                            <div className="flex items-center justify-between gap-2">
                                 <label className="menu-label text-sm">OpenAI API 設定預設</label>
-                                <div className="grid grid-cols-2 gap-2 sm:flex">
+                                <div className="flex shrink-0 gap-2">
                                     <button type="button" onClick={addOpenAiPreset} className="ui-btn ui-btn-small ui-btn-soft-action"><Plus size={14} />新增預設</button>
                                     {openaiPresets.length > 1 && <button type="button" onClick={() => setPendingDeleteOpenAiPresetId(activeOpenAiPresetId)} className="ui-btn ui-btn-small ui-btn-danger"><Trash2 size={14} />刪除預設</button>}
                                 </div>

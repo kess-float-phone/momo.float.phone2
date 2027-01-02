@@ -156,6 +156,8 @@
   border-radius: 18px;
   background: var(--ledger-panel);
 }
+.ledger-panel:has(> .ledger-batch:last-child) { padding-bottom: 7px; } /* 最後一筆自己有留白 */
+.ledger-panel:has(> .ledger-batch:last-child > .ledger-item:last-child > .ledger-remove) { padding-bottom: 0; } /* 打開刪除時，底下是按鈕自己的留白 */
 .phone-shell .ledger-page.ledger-page.page-shell .ledger-body .ledger-heading { letter-spacing: .02em; margin: 0; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font: var(--float-weight, 400) calc(var(--type-body) * var(--app-text-scale, 1))/1.5 var(--float-art-serif); }
 /* 小字、備註、日期 */
 .ledger-body :is(.ledger-hint, .ledger-sums, .ledger-note, .ledger-date, .ledger-cat-btn, .ledger-item-note, .ledger-budget-value[data-unset="1"]) { font-family: var(--float-art-sans-light); }
@@ -178,12 +180,12 @@
 .ledger-body .ledger-input:focus-visible { outline: 0; border-radius: 0; border-bottom-color: var(--ledger-ink); }
 .ledger-input::placeholder { color: var(--ledger-faint); opacity: 1; }
 
-.ledger-form { gap: 0; padding: 6px 17px 5px; margin-top: 40px; }
+.ledger-form { gap: 0; padding: 6px 17px 11px; margin-top: 40px; }
 .ledger-budget { border-bottom: 1px solid var(--ledger-line); }
 .ledger-budget, .ledger-budget-open { display: flex; align-items: center; min-height: 44px; }
 .ledger-budget { flex-wrap: wrap; }
 .ledger-budget-open { flex: 1; min-width: 0; gap: 12.3px; text-align: left; font-size: calc(var(--type-body) * var(--app-text-scale, 1)); }
-.ledger-body .ledger-budget-open { padding: 0 6px; }
+.ledger-body .ledger-budget-open { padding: 0 6px 2px; }
 .ledger-budget-label { flex: none; font-size: calc(var(--type-body) * var(--app-text-scale, 1)); letter-spacing: .02em; }
 .ledger-budget > .ledger-budget-label { padding-left: 6px; }
 .ledger-budget-open > svg { translate: 0 .6px; }
@@ -231,7 +233,7 @@
   min-width: 137px;
   min-height: 36px;
   box-sizing: border-box;
-  padding: 3px 20px 4.6px;
+  padding: 3.8px 20px 3.8px;
   display: flex;
   align-items: center;
   justify-content: center;

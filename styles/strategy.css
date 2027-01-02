@@ -175,7 +175,7 @@
 .strategy-scene { color: color-mix(in srgb, var(--strategy-read) 72%, var(--strategy-soft)); }
 .strategy-dialogue { color: var(--strategy-read); }
 .strategy-comment { margin: 18px 0 0; padding-inline-start: 14px; border-inline-start: 1px solid var(--strategy-rose); font-size: calc(var(--type-body) * var(--app-text-scale, 1)); line-height: 1.8; white-space: pre-wrap; overflow-wrap: anywhere; }
-.strategy-note { margin: 6px 0 0; font-size: var(--art-small); line-height: 1.7; color: var(--strategy-soft); overflow-wrap: anywhere; }
+.strategy-note { margin: 6px 0 0; font-size: var(--art-small); line-height: 1.7; color: var(--strategy-read); overflow-wrap: anywhere; }
 .strategy-app .strategy-ending-title { margin: 14px 0 0; font-size: calc(var(--type-title) * var(--app-text-scale, 1)); font-weight: var(--float-weight, 400); line-height: 1.5; letter-spacing: .06em; }
 
 /* 編號選項：上下細線 */

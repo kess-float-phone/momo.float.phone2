@@ -2182,7 +2182,7 @@ export function CoCreateApp({ onClose, onNotice }: CoCreateAppProps) {
                         </span>
                         <span className="cocreate-work-text">
                           <strong>{title}</strong>
-                          <span>{current ? `第 ${current.num} 章　${current.title}　${current.archivedAt ? "已歸檔" : "撰寫中"}` : "尚未選定章節"}</span>
+                          <span>{current ? <>{`第 ${current.num} 章　${current.title}　`}<span className="whitespace-nowrap">{current.archivedAt ? "已歸檔" : "撰寫中"}</span></> : "尚未選定章節"}</span>
                           <small>
                             {item.id === session.id && <b>目前作品</b>}
                             <span>和{itemPartner?.name || "未選擇的搭檔"}</span>

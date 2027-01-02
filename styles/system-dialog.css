@@ -1,4 +1,4 @@
-/* 系統介面（設定、現實世界、角色、外觀、資源庫、日曆）的置中彈出框：同一種玻璃、字級、按鈕、勾選框，只寫在這裡。
+/* 系統介面（桌面、設定、現實世界、角色、外觀、資源庫、日曆）的置中彈出框：同一種玻璃、字級、按鈕、勾選框，只寫在這裡。
    哪些 App 算、使用者有沒有自己的配色，由 desktop-shell 標 data-system-glass；美化包有自己的配色或改過彈窗就不標，照她的。
    底部面板、聊天室、來電、棲所和有自己風格的 App（手記、時光信、購物…）不在這裡。 */
 :root:is(:not([data-float-theme="dark"]), [data-float-dark="app"]) .phone-shell[data-system-glass] {
@@ -32,7 +32,7 @@
 /* 自己換的桌布不知道哪裡亮：後面化開、收暗一點 */
 :root[data-float-theme="dark"][data-float-dark="app"] .phone-shell[data-system-glass]:not([data-app="characters"]):has(> .phone-wallpaper[data-custom]) { --sd-glass: rgb(255 255 255 / 8%); --sd-blur: blur(20px) saturate(.9) brightness(.52); }
 
-:root:is(:not([data-float-theme="dark"]), [data-float-dark="app"]) .phone-shell[data-system-glass]:not([data-home-glass="own"]) .modal-dialog.modal-dialog {
+:root:is(:not([data-float-theme="dark"]), [data-float-dark="app"]) .phone-shell[data-system-glass]:not([data-home-glass="own"]) :is(.modal-dialog.modal-dialog, .binding-picker-dialog.binding-picker-dialog) {
   --c-text-title: var(--sd-title);
   --c-text: var(--sd-text);
   --c-danger: var(--sd-danger);
@@ -76,10 +76,16 @@
 .phone-shell[data-system-glass]:not([data-home-glass="own"]) :is(.page-body, .calendar-app) :has(.modal-overlay):not(.modal-overlay *) > :not(.modal-overlay, :has(.modal-overlay)) { opacity: .08 !important; }
 .phone-shell[data-system-glass]:not([data-home-glass]) :is(.page-body, .calendar-app) :has(.modal-overlay):not(.modal-overlay, .modal-overlay *) { border-color: transparent; background: none; }
 .phone-shell[data-system-glass]:not([data-home-glass]) .modal-overlay { background: transparent; }
+/* 彈窗掛在手機殼上（外觀、桌面、CSS 方案）：那一頁和桌面一樣退淡；上面又疊一個確認時，下面那個收起來 */
+.phone-shell[data-system-glass]:not([data-home-glass="own"]):has(> .modal-overlay) :is(.phone-app-pane .page-body > *, .icon-grid > *) { opacity: .08 !important; }
+.phone-shell[data-system-glass]:not([data-home-glass="own"]) > .modal-overlay:has(~ .modal-overlay) { opacity: 0; }
+.phone-shell[data-system-glass] .css-scheme-overlay { background: transparent !important; }
+.phone-shell[data-system-glass] .css-scheme-overlay > .modal-dialog.modal-dialog { display: block; padding: 0; border-radius: 22px !important; box-shadow: none !important; text-align: start; }
+.phone-shell[data-system-glass] .css-scheme-overlay > .modal-dialog > div:first-child > span { font: var(--float-weight, 400) calc(var(--text-dialog) * var(--app-text-scale, 1))/var(--text-dialog-line) var(--float-art-serif-regular) !important; letter-spacing: var(--text-dialog-track); }
 
 /* 省電：不用毛玻璃，底厚一點 */
-:root:is(:not([data-float-theme="dark"]), [data-float-dark="app"]) .phone-shell[data-system-glass]:not([data-home-glass="own"]) .modal-dialog.modal-dialog:where([data-power-save] *) { background: rgb(214 226 246 / 96%) !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
-:root[data-float-theme="dark"][data-float-dark="app"] .phone-shell[data-system-glass]:not([data-home-glass="own"]) .modal-dialog.modal-dialog:where([data-power-save] *) { background: rgb(52 54 72 / 94%) !important; }
+:root:is(:not([data-float-theme="dark"]), [data-float-dark="app"]) .phone-shell[data-system-glass]:not([data-home-glass="own"]) :is(.modal-dialog.modal-dialog, .binding-picker-dialog.binding-picker-dialog):where([data-power-save] *) { background: rgb(214 226 246 / 96%) !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
+:root[data-float-theme="dark"][data-float-dark="app"] .phone-shell[data-system-glass]:not([data-home-glass="own"]) :is(.modal-dialog.modal-dialog, .binding-picker-dialog.binding-picker-dialog):where([data-power-save] *) { background: rgb(52 54 72 / 94%) !important; }
 
 /* 資源庫、外觀的淺色卡片：跟設定、角色、聊天同一種薄玻璃。自己換的桌布和自己的配色不走這裡 */
 html:not([data-float-theme="dark"]) .phone-shell[data-system-glass]:is([data-app="theme"], [data-app="resources"]):has(> .phone-wallpaper:not([data-custom])) {

@@ -224,7 +224,7 @@
   place-items: center;
   width: 100%;
   height: 100%;
-  background: linear-gradient(160deg, #8fa9d3, #5c6c9c);
+  background: linear-gradient(160deg, #7b94c2, #55658f);
   color: #fff;
   font: 400 var(--type-large)/1 var(--float-art-serif);
 }
@@ -513,7 +513,7 @@
 /* 自訂 CSS 的說明、單行小字：說明字不再打淡 */
 :is(.phone-shell, .chat-info-root) .chat-sky-inner .page-body .ts-12:is(.opacity-65, .opacity-70) { opacity: 1; font-family: var(--sky-sans); }
 /* 還沒有安裝外掛：外面已經有一張卡，裡面不再框一次 */
-:is(.phone-shell, .chat-info-root) .chat-sky-inner .menu-group .ui-empty { margin: 0; border: 0; background: none; }
+:is(.phone-shell, .chat-info-root) .chat-sky-inner .menu-group .ui-empty { margin: 0; padding-bottom: 14px; border: 0; background: none; }
 :is(.phone-shell, .chat-info-root) .chat-sky-inner .ui-empty :is(div, p, span) { opacity: 1; color: var(--sky-muted); }
 /* 匯入、日誌、文件的小圖示：顏色寫在行內，改成跟其他列一樣的白玻璃 */
 :is(.phone-shell, .chat-info-root) .chat-sky-inner :is(.menu-group, .menu-group-part) > .menu-item > .menu-icon { background: rgb(255 255 255 / 9%) !important; color: var(--sky-paper) !important; }
@@ -548,6 +548,9 @@
   font-weight: var(--float-weight, 400);
 }
 :is(.phone-shell, .chat-info-root) .chat-sky-inner .wallet-page-root .wallet-bank-action:last-child { color: var(--c-danger) !important; }
+/* 深色的天空在這裡有一條亮的晚霞：直接壓在上面的字和按鈕要深一點的玻璃才讀得到 */
+[data-float-theme="dark"] .chat-sky-inner .wallet-page-root h2 { color: #fff; }
+:is([data-float-theme="dark"] .phone-shell, [data-float-theme="dark"] .chat-info-root) .chat-sky-inner .wallet-page-root h2 + button { background: color-mix(in srgb, var(--sky-deep) 50%, transparent) !important; }
 
 /* ── 使用者自己的顏色 ──
    data-own 和 --own-* 由 components/ui/own-css.tsx 寫在 .chat-app 上；完全沒自訂的人沒有這個記號，下面都不生效。

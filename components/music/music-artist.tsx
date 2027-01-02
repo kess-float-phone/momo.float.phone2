@@ -2,6 +2,7 @@
 // Hero portrait, stats, hot songs (playable), album shelf.
 "use client";
 
+import { BackIcon } from "@/components/ui/back-icon";
 import { useCallback, useEffect, useState } from "react";
 import { useMusicPlayer } from "@/lib/music-context";
 import { buildPlayQueue, playTurnPassed, takePlayTurn } from "@/lib/music-queue";
@@ -126,11 +127,7 @@ export default function MusicArtistPage({ artistId, artistName, onClose }: Props
                 {artist?.cover && <img src={artist.cover} alt="" className="mart-hero-img" />}
                 <div className="mart-hero-fade" />
                 <div className="mart-nav">
-                    <button className="music-player-close" onClick={onClose}>
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
-                            <path d="M15 19 8 12l7-7" />
-                        </svg>
-                    </button>
+                    <button aria-label="返回" className="music-player-close" onClick={onClose}><BackIcon /></button>
                 </div>
                 <div className="mart-id">
                     <div className="mart-name">{artist?.name || artistName}</div>

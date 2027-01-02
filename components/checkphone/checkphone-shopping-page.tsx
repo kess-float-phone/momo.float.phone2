@@ -360,7 +360,7 @@ export function CheckPhoneShoppingPage({ character, onBack }: CheckPhoneShopping
                   <section>
                     <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "16px" }}>
                       <h2 style={{ fontSize: "calc(var(--type-title) * var(--app-text-scale, 1))", fontWeight: "bold", color: "var(--cph-ink, #222)", margin: "0 0 0 4px" }}>為你推薦</h2>
-                      <span style={{ fontSize: "calc(var(--type-note) * var(--app-text-scale, 1))", color: "#f46200", fontWeight: "var(--float-weight, 400)" }}>看全部</span>
+                      <span style={{ fontSize: "calc(var(--type-note) * var(--app-text-scale, 1))", color: "color-mix(in srgb, #f46200 72%, var(--cph-ink, #20282c))", fontWeight: "var(--float-weight, 400)" }}>看全部</span>
                     </div>
                     <div data-cp-list="" style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: "16px" }}>
                       {payload.recommendations.map((item) => (
@@ -460,7 +460,7 @@ export function CheckPhoneShoppingPage({ character, onBack }: CheckPhoneShopping
                     >
                       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", width: "100%" }}>
                         <strong style={{ fontSize: "calc(var(--type-help) * var(--app-text-scale, 1))", color: "var(--cph-ink, #222)" }}>{order.merchantLabel}</strong>
-                        <span style={{ fontSize: "calc(var(--type-note) * var(--app-text-scale, 1))", color: "#ff6b00", fontWeight: "var(--float-weight, 400)" }}>{order.statusLabel}</span>
+                        <span style={{ fontSize: "calc(var(--type-note) * var(--app-text-scale, 1))", color: "color-mix(in srgb, #ff6b00 65%, var(--cph-ink, #20282c))", fontWeight: "var(--float-weight, 400)" }}>{order.statusLabel}</span>
                       </div>
                       <div style={{ display: "flex", gap: "10px", width: "100%", alignItems: "stretch" }}>
                         <div style={{ width: "56px", height: "56px", background: "var(--cp-control, #f5f5f5)", borderRadius: "12px", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "calc(24px*var(--app-text-scale,1))", flexShrink: 0 }}>
@@ -528,7 +528,7 @@ export function CheckPhoneShoppingPage({ character, onBack }: CheckPhoneShopping
                       setTranslationPreview(null);
                       setSelectedTab(tab.id);
                     }}
-                    style={{ background: "transparent", border: "none", display: "flex", flexDirection: "column", alignItems: "center", gap: "6px", color: active ? "#ff6b00" : "#999" }}
+                    style={{ background: "transparent", border: "none", display: "flex", flexDirection: "column", alignItems: "center", gap: "6px", flex: "1 1 0", minWidth: 0, color: active ? "color-mix(in srgb, #ff6b00 65%, var(--cph-ink, #20282c))" : "var(--cph-sub, #666)" }}
                   >
                     {active ? (
                       <div style={{ background: "#ff6b00", color: "#fff", padding: "8px", borderRadius: "12px" }}>
@@ -567,7 +567,7 @@ export function CheckPhoneShoppingPage({ character, onBack }: CheckPhoneShopping
 
             <div style={{ padding: "22px 24px", flex: 1, display: "flex", flexDirection: "column" }}>
                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "6px" }}>
-                  <span style={{ fontSize: "calc(var(--type-help)*var(--app-text-scale,1))", color: "#ff6b00", fontWeight: "var(--float-weight, 400)" }}>{selectedProduct.tagLabel}</span>
+                  <span style={{ fontSize: "calc(var(--type-help)*var(--app-text-scale,1))", color: "color-mix(in srgb, #ff6b00 65%, var(--cph-ink, #20282c))", fontWeight: "var(--float-weight, 400)" }}>{selectedProduct.tagLabel}</span>
                   <div style={{ display: "flex", alignItems: "center", gap: "4px", fontSize: "calc(var(--type-note) * var(--app-text-scale, 1))", color: "var(--cph-ink, #222)", fontWeight: "var(--float-weight, 400)" }}>
                     <Star size={12} fill="#ffb800" color="#ffb800" />
                     <span>{getShoppingRating(selectedProduct)}</span>
@@ -615,7 +615,7 @@ export function CheckPhoneShoppingPage({ character, onBack }: CheckPhoneShopping
                <div style={{ background: "var(--cp-surface, #fff)", borderRadius: "20px", padding: "20px", boxShadow: "0 4px 20px rgba(0,0,0,0.02)" }}>
                   <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "16px" }}>
                     <span style={{ fontSize: "calc(var(--type-note) * var(--app-text-scale, 1))", color: "var(--cph-text, #999)" }}>訂單狀態</span>
-                    <span style={{ fontSize: "calc(var(--type-note) * var(--app-text-scale, 1))", color: "#ff6b00", fontWeight: "var(--float-weight, 400)" }}>{activeOrder.statusLabel}</span>
+                    <span style={{ fontSize: "calc(var(--type-note) * var(--app-text-scale, 1))", color: "color-mix(in srgb, #ff6b00 65%, var(--cph-ink, #20282c))", fontWeight: "var(--float-weight, 400)" }}>{activeOrder.statusLabel}</span>
                   </div>
                   <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "8px" }}>
                     <span style={{ fontSize: "calc(var(--type-note) * var(--app-text-scale, 1))", color: "var(--cph-text, #999)" }}>商家</span>
@@ -667,7 +667,7 @@ export function CheckPhoneShoppingPage({ character, onBack }: CheckPhoneShopping
                   </div>
                   <div style={{ display: "flex", justifyContent: "space-between", fontSize: "calc(var(--type-body) * var(--app-text-scale, 1))", color: "var(--cph-ink, #222)", fontWeight: "bold", borderTop: "1px dashed #eee", paddingTop: "16px" }}>
                     <span>實付金額</span>
-                    <span style={{ color: "#ff6b00" }}>{activeOrder.totalLabel}</span>
+                    <span style={{ color: "color-mix(in srgb, #ff6b00 65%, var(--cph-ink, #20282c))" }}>{activeOrder.totalLabel}</span>
                   </div>
                </div>
             </div>

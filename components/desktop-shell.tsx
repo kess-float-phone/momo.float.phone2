@@ -4987,13 +4987,22 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
                     </div>
 
                     <div className="page-controls" inert={previewingDesktop}>
-                      {pageKeys.map((pageKey, pageIndex) => (
+                      {/* 點到哪顆圓點就跳到那一頁；沒點準，落在圓點左右兩邊的就往前、往後一頁 */}
+                      <span className="page-dots" role="img" aria-label={`第 ${boundedCurrentPageIndex + 1} 頁，共 ${pageKeys.length} 頁`}>
+                        {pageKeys.map((pageKey, pageIndex) => <span key={pageKey} className={boundedCurrentPageIndex === pageIndex ? "dot active" : "dot"} />)}
+                      </span>
+                      {pageKeys.length > 1 && ([[-1, "上一頁"], [1, "下一頁"]] as const).map(([step, label]) => (
                         <button
-                          key={pageKey}
+                          key={label}
                           type="button"
-                          className={boundedCurrentPageIndex === pageIndex ? "dot active dot-btn" : "dot dot-btn"}
-                          aria-label={`第${pageIndex + 1}頁`}
-                          onClick={() => setCurrentPageIndex(pageIndex)}
+                          className="page-step"
+                          aria-label={label}
+                          onClick={(event) => {
+                            const dots = Array.from(event.currentTarget.parentElement?.querySelectorAll(".dot") ?? []);
+                            const hit = event.detail === 0 ? -1 : dots.findIndex((dot) => { const box = dot.getBoundingClientRect(); return event.clientX >= box.left - 5 && event.clientX <= box.right + 5; });
+                            const next = hit >= 0 ? hit : boundedCurrentPageIndex + step;
+                            if (pageKeys[next]) setCurrentPageIndex(next);
+                          }}
                         />
                       ))}
                     </div>
