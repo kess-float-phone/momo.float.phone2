@@ -8,6 +8,8 @@
 //   npm run check:ui -- --app settings --only 通知   路徑裡有這幾個字的才量
 //   npm run check:ui -- --shard 1/4         分四台跑，這是第一台（PR 自動檢查用）
 //   npm run check:ui -- --url http://localhost:3418  用已經開著的網站（要有 /qa-preview），不打包
+//   npm run check:ui -- --build             只打包假資料版到 .next-ui，不量（PR 自動檢查先打包一次）
+//   npm run check:ui -- --prebuilt          用打包好的 .next-ui 直接量，不重打包
 //
 // 量什麼、多少算錯寫在 in-page.js 和這裡的 LIMIT。失敗的印在最後；程式判斷不了的列在「要人看」，不算通過。
 // 報告：output/ui-audit.md、output/ui-audit.json。需要 playwright（NODE_PATH 指到有裝的地方也可以）和中文字型（fonts-noto-cjk）。
@@ -278,6 +280,9 @@ function report(rows) {
   return { text, bad: fail.length + errors.length + broken.length };
 }
 
+/** --prebuilt：沒有打包好的網站就停，不能默默不量 */
+function needBuild(root) { if (!fs.existsSync(path.join(root, ".next-ui", "BUILD_ID"))) throw new Error("--prebuilt：找不到打包好的 .next-ui，先用 --build 打包"); }
+
 async function main() {
   fs.mkdirSync(OUT, { recursive: true });
   const jobs = plan(); if (!jobs.length) { console.log("這次沒有改到介面，不用量。"); return 0; }
@@ -288,9 +293,13 @@ async function main() {
   const env = { NEXT_PUBLIC_SELF_HOSTED_MODE: "1", NEXT_DIST_DIR: ".next-ui", UI_GALLERY: "1", TZ: "Asia/Taipei" };
   try {
     if (!base) {
-      if (fs.existsSync(PREVIEW)) throw new Error("app/qa-preview 已經在了，先確認是不是上次留下來的再刪");
-      fs.mkdirSync(PREVIEW); placed = true; fs.copyFileSync(path.join(ROOT, "scripts/qa/seed-page.tsx"), path.join(PREVIEW, "page.tsx")); fs.writeFileSync(path.join(PREVIEW, "samples.json"), JSON.stringify(require("./sample.cjs").all()));
-      console.log("打包中…"); await run("npm", ["run", "build"], env);
+      if (flag("prebuilt")) needBuild(ROOT);
+      else {
+        if (fs.existsSync(PREVIEW)) throw new Error("app/qa-preview 已經在了，先確認是不是上次留下來的再刪");
+        fs.mkdirSync(PREVIEW); placed = true; fs.copyFileSync(path.join(ROOT, "scripts/qa/seed-page.tsx"), path.join(PREVIEW, "page.tsx")); fs.writeFileSync(path.join(PREVIEW, "samples.json"), JSON.stringify(require("./sample.cjs").all()));
+        console.log("打包中…"); await run("npm", ["run", "build"], env);
+      }
+      if (flag("build")) return 0;
       const port = value("port") ?? "3420"; base = `http://localhost:${port}`;
       server = spawn(process.execPath, [path.join(ROOT, "node_modules/next/dist/bin/next"), "start", "-p", port], { cwd: ROOT, stdio: "ignore", env: { ...process.env, ...env } });
       for (let i = 0; i < 60; i++) { if (await fetch(base).then(r => r.ok, () => false)) break; await new Promise(r => setTimeout(r, 500)); }
@@ -307,5 +316,5 @@ async function main() {
     if (flag("record")) require("./surfaces.cjs").record(rows); const { text, bad } = report(rows); fs.writeFileSync(path.join(OUT, "ui-audit.md"), text); fs.writeFileSync(path.join(OUT, "ui-audit.json"), JSON.stringify(rows)); console.log(flag("full") ? text : text.split("## 要人看")[0]); return bad ? 1 : 0;
   } finally { server?.kill(); if (placed) { fs.rmSync(PREVIEW, { recursive: true, force: true }); for (const [file, text] of kept) fs.writeFileSync(file, text); } }
 }
-module.exports = { HIDE_INK, inkShots, styleGroup, compareRoles, compareOwn, reachable, compareSchemes, appsTouching, judge, measureInk, report, plan, LIMIT };
+module.exports = { needBuild, HIDE_INK, inkShots, styleGroup, compareRoles, compareOwn, reachable, compareSchemes, appsTouching, judge, measureInk, report, plan, LIMIT };
 if (require.main === module) (value("work") ? work(JSON.parse(fs.readFileSync(value("work"), "utf8")), value("url"), value("out")).then(() => 0) : main()).then(code => process.exit(code), error => { console.error(error); process.exit(2); });
