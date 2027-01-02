@@ -6,9 +6,11 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { testsNamed, uncomment, weakenings } from "./code.mjs";
+import { BOUNDARIES } from "./boundaries.mjs";
+import { parse, testsNamed, uncomment, weakenings } from "./code.mjs";
 import { mask } from "./privacy.mjs";
 import { git } from "./review.mjs";
+import { matcher } from "./syntax.mjs";
 
 /** 記憶引擎自己的檔案：存、整理、合併、復原、考題。只列真的要碰原始資料的，新檔要加進來得先說明為什麼不能走 memory-access */
 const MEMORY_INSIDE = /^lib\/(?:memory-(?:access|storage|service|boxes|box-runner|cognition|consolidation|digest|duplicates-runner|import-runner|rescore-runner|revise-runner|summarizer|text-merge-runner|unbox-runner|vector-backfill|exam\/run)|core-memory-(?:builder|restore)|core-retract-marks|forget-with-messages|outside-memory)\.ts$/;
@@ -16,12 +18,23 @@ const MEMORY_INSIDE = /^lib\/(?:memory-(?:access|storage|service|boxes|box-runne
 const MEMORY_PAGES = { "components/memory/memory-bank-page.tsx": 6, "components/memory/memory-cognition-panel.tsx": 7, "components/memory/memory-import-row.tsx": 2, "components/memory/memory-usage-sheet.tsx": 3, "components/memory/rescore-row.tsx": 2, "components/memory/unbox-row.tsx": 2 };
 /** 整份內容只有他和她看得到的功能，和自己會判斷有沒有別人的（傳變數進去）：檔案 → 最多幾處 */
 const ONLY_TWO = { "lib/app-character-context.ts": 2, "lib/black-market-scene-engine.ts": 2, "lib/calendar-engine.ts": 2, "lib/chat-engine.ts": 3, "lib/checkphone-engine.ts": 4, "lib/cocreate-engine.ts": 4, "lib/custom-app-host-api.ts": 1, "lib/diary-entry-engine.ts": 2, "lib/dream-theatre.ts": 2, "lib/dwelling-engine.ts": 2, "lib/float-invites.ts": 1, "lib/game-engine.ts": 1, "lib/map-rpg-engine.ts": 1, "lib/mood-tracker.ts": 1, "lib/reading-engine.ts": 1, "lib/story-engine.ts": 1, "lib/strategy-book.ts": 2, "lib/vn-engine.ts": 2, "lib/weixin-cloud-sync.ts": 3 };
+const literal = text => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+/** 共用模組邊界的宣告變成一般規則：owners 自己不算，only 是要看的資料夾（寫法見 boundaries.mjs） */
+export function boundaryRules(boundaries) {
+  const paths = (list, end) => new RegExp(`^(?:${list.map(literal).join("|")})${end}`);
+  return boundaries.map(({ name, use, owners, only, patterns, syntax }) => ({
+    name, use, block: true,
+    ...(syntax ? matcher(syntax) : { re: new RegExp(patterns.map(one => `(?:${one.source})`).join("|"), "g") }),
+    not: paths(owners, "$"),
+    ...(only && { only: paths(only, "") }),
+  }));
+}
 /**
  * only：只看哪裡；not：共用的那一份自己。
  * always：不跟 main 比，現在有就擋；allow：檔案 → 最多幾處（含 import 那一行），多一處也擋
  */
 export const RULES = [
-  { name: "另外開一個資料庫", block: true, use: "存設定和小資料用 lib/kv-db.ts；要開新資料庫先走 lib/idb-open.ts，並登記進備份", re: /\bindexedDB\.open\(|\bnew Dexie\(|\bextends Dexie\b/g, not: /^lib\/(?:kv-db|idb-open)\.ts$/ },
+  { name: "另外開一個資料庫", block: true, use: "存設定和小資料用 lib/kv-db.ts；要開新資料庫先走 lib/idb-open.ts，並登記進備份", re: /\bindexedDB\??\.open\s*\(|\bnew Dexie\(|\bextends Dexie\b/g, not: /^lib\/(?:kv-db|idb-open)\.ts$/ },
   { name: "自己送模型請求", block: true, use: "用 lib/llm-http.ts 的 fetchLlmPayload，或 simpleLLMCall", re: /["'`}][^"'`\n]*(?:\/chat\/completions|\/v1\/messages|:generateContent|\/api\/llm-proxy)/g, not: /^lib\/(?:llm-http|llm-provider-adapter|google-image-api)\.ts$/ },
   { name: "自己寫重試", block: true, use: "背景工作用 lib/background-retry.ts，模型請求已經有自動重試", re: /\b(?:function|const)\s+\w*(?:[wW]ithRetry|[rR]etryFetch|fetchRetry|retryRequest)\b/g },
   { name: "自己排程", block: true, use: "背景用 lib/bg-timer.ts，畫面上用 lib/use-visible-timer.ts", re: /\b(?:window\.|globalThis\.)?setInterval\(/g, only: /^lib\//, not: /^lib\/(?:bg-timer|use-visible-timer)\.ts$/ },
@@ -36,17 +49,25 @@ export const RULES = [
   { name: "繞過有沒有別人在的判斷", block: true, always: true, use: "用 lib/memory-access.ts 的 memoriesFor(有沒有別人看得到)，不要自己查、自己接過濾", re: /\b(?:retrieve(?:Core)?MemoriesForPrompt|forSharedScene)\b/g, not: /^lib\/(?:memory-(?:access|service|private-scale)|prompt-preview-recall)\.ts$/ },
   { name: "沒有當成有別人在", block: true, always: true, use: "別人也看得到就寫 memoriesFor(true)；確定整份只有他和她看得到，才把檔案加進 arch.mjs 的 ONLY_TWO", re: /\bmemoriesFor\b(?!\s*\(\s*true\s*[,)])(?:(?=\s+as\b)|(?<!\bimport\s*\{[^}]*))/g, not: /^lib\/memory-access\.ts$/, allow: ONLY_TWO },
   { name: "借用只有兩個人的那份記憶", block: true, always: true, use: "loadAppMemories 沒有拿掉私下的，只給時光信用；其他用 memoriesFor", re: /\bloadAppMemories\b/g, not: /^lib\/app-character-context\.ts$/, allow: { "lib/future-letters.ts": 2 } },
+  ...boundaryRules(BOUNDARIES),
 ];
 const isTest = file => /^tests\//.test(file) || /^scripts\/qa\/.*\.test\.\w+$/.test(file);
 /** 檢查結果誰都看得到；是哪一個檔，隱私檢查會寫第幾個 */
 const called = file => mask(file, "（檔名不能公開，看隱私檢查）");
 /** 先看整份有沒有，有才花時間拿掉註解 */
+const trees = new Map(), tree = (file, text) => { const key = `${file}\0${text}`; if (!trees.has(key)) trees.set(key, parse(file, text)); return trees.get(key); };
 const done = new Map(), plain = (file, text) => { const key = `${file}\0${text}`; if (!done.has(key)) done.set(key, uncomment(file, text)); return done.get(key); };
 
+/** 一條規則在一個檔裡中了哪幾行；有 find 的看語法樹（re 只先篩），沒有的直接比拿掉註解的字 */
+function linesOf(rule, file, text) {
+  if (text.search(rule.re) < 0) return [];
+  const code = rule.find ? text : plain(file, text), at = rule.find ? rule.find(tree(file, text)) : [...code.matchAll(rule.re)].map(m => m.index);
+  return at.map(index => code.slice(0, index).split("\n").length);
+}
 /** 規則 → 檔案 → 第幾行 */
 export function scan(files) {
   return Object.fromEntries(RULES.map(rule => [rule.name, Object.fromEntries(Object.entries(files).filter(([file]) => !isTest(file) && (!rule.only || rule.only.test(file)) && !rule.not?.test(file))
-    .map(([file, text]) => { if (text.search(rule.re) < 0) return [file, []]; const code = plain(file, text); return [file, [...code.matchAll(rule.re)].map(m => code.slice(0, m.index).split("\n").length)]; }).filter(([, lines]) => lines.length))]));
+    .map(([file, text]) => [file, linesOf(rule, file, text)]).filter(([, lines]) => lines.length))]));
 }
 export function compare(before, now) {
   const old = scan(before), fresh = scan(now), block = [], remind = [], sum = all => Object.values(all).reduce((n, lines) => n + lines.length, 0);
