@@ -26,7 +26,7 @@ export function newer(a, b) {
   for (let i = 0; i < Math.max(left.length, right.length); i++) if ((left[i] || 0) !== (right[i] || 0)) return (left[i] || 0) > (right[i] || 0);
   return false;
 }
-/** 跟 lib/float-update.ts 的 readWhatsNew 同一個格式：不符的版本在 App 裡會整版消失 */
+/** 跟 lib/whats-new.ts 的 readWhatsNew 同一個格式：不符的版本在 App 裡會整版消失 */
 export const VERSION = /^[\d.-]{1,20}$/;
 /** 再嚴一點：一段一段的數字，中間只隔一個點或橫線，不然比不出新舊 */
 const SEGMENTS = /^\d+(?:[.-]\d+)*$/;
@@ -34,9 +34,11 @@ const realDate = date => typeof date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(
 const entries = text => { try { const list = JSON.parse(text || "[]"); return Array.isArray(list) ? list : null; } catch { return null; } };
 /** 空白和看不見的字（零寬空白之類） */
 const BLANK = /[\s\p{Default_Ignorable_Code_Point}\u2800]+/gu;
-/** App 畫面上看得到的字：先照 readWhatsNew 的順序（trim、去空行、每行 80 字、前六行），才拿掉看不見的字。
- *  順序不能反：六行零寬空白在 App 裡照樣佔掉六行，第七行不會出現 */
-const shown = entry => (Array.isArray(entry?.lines) ? entry.lines : []).filter(line => typeof line === "string" && line.trim() !== "").map(line => line.trim().slice(0, 80)).slice(0, 6).map(line => line.replace(BLANK, "")).filter(Boolean);
+/** 同 lib/whats-new.ts：每版最多留 KEPT 行（更新紀錄看得到），跳出來的重點只取 POPUP 行 */
+const KEPT = 12, POPUP = 6;
+/** App 畫面上看得到的字：先照 readWhatsNew 的順序（trim、去空行、每行 80 字、取前幾行），才拿掉看不見的字。
+ *  順序不能反：六行零寬空白照樣佔掉彈窗的六行，第七行跳不出來 */
+const shown = (entry, max = KEPT) => (Array.isArray(entry?.lines) ? entry.lines : []).filter(line => typeof line === "string" && line.trim() !== "").map(line => line.trim().slice(0, 80)).slice(0, max).map(line => line.replace(BLANK, "")).filter(Boolean);
 /** 更新內容檔哪裡不合格；合格回空字串。
  *  main 原有的版本要原順序留在最後面，這次多出來的只能排在它們前面（從第 1 版起）。舊版可以沒有日期，新版一定要有。 */
 export function broken(before, after) {
@@ -54,7 +56,7 @@ export function broken(before, after) {
   for (const [i, entry] of list.slice(0, count).entries()) {
     const at = `第 ${i + 1} 版`;
     if (entry.date === undefined) return `${at}是新的版本，要寫日期`;
-    if (!shown(entry).length) return `${at}是新的版本，沒有內容`;
+    if (!shown(entry, POPUP).length) return `${at}是新的版本，前 ${POPUP} 行沒有內容`;
     if (!old.every(one => newer(entry.version, one?.version)) || (list[i + 1] && !newer(entry.version, list[i + 1].version))) return `${at}的版本號要比下面每一版新`;
   }
   return "";
@@ -63,8 +65,8 @@ export function broken(before, after) {
 export function wrote(before, after) {
   if (broken(before, after)) return false;
   const old = entries(before) ?? [], list = entries(after);
-  const said = new Set(old.flatMap(shown));
-  return list.length > old.length && shown(list[0]).some(line => !said.has(line));
+  const said = new Set(old.flatMap(one => shown(one)));
+  return list.length > old.length && shown(list[0], POPUP).some(line => !said.has(line));
 }
 /** PR 說明的正文那幾行。只讀認得的 Markdown 結構：段落、標題、清單裡的一般字、粗體、斜體、連結。
  *  其他（圖片替代文字、刪除線、程式碼、引用、HTML）一律不讀；句子中間的留一個記號，免得前後接成別的意思 */

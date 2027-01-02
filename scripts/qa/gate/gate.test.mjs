@@ -331,7 +331,7 @@ const OLD_NEWS = [{ version: "2027.01.02.9", lines: ["舊的"] }, { version: "20
 const news = list => JSON.stringify(list), added = (more = {}) => news([{ version: "2027.01.03.1", date: "2027-01-03", lines: ["新的"], ...more }, ...OLD_NEWS]);
 
 test("更新內容：要實際新增一版；版本、日期不合格的擋，只改更新內容檔也要驗", async () => {
-  assert.ok(fs.readFileSync(path.join(ROOT, "lib/float-update.ts"), "utf8").includes(`${VERSION}.test(item.version)`), "版本格式跟 App 讀的一樣");
+  assert.ok(fs.readFileSync(path.join(ROOT, "lib/whats-new.ts"), "utf8").includes(`${VERSION}.test(item.version)`), "版本格式跟 App 讀的一樣");
   const page = { path: "components/a.tsx", before: "const a = 1;", after: "const a = 2;" };
   const run = (after, files = [page]) => verdictNews({ files, before: news(OLD_NEWS), after, readBody: async () => "" }).then(result => result.ok);
   const bumped = { version: "2027.01.03.1", date: "2027-01-03", lines: ["舊的"] };
@@ -470,13 +470,16 @@ test("更新內容：圖片替代文字、刪除線不能當豁免；照 App 截
     "使用者看得到的改變：無（![修 UI](a.png)）", "使用者看得到的改變：無（~~修 UI~~）", `${good}~~，畫面有改~~`, `${good}![有改](a.png)`, "使用者看得到的改變：無（\u3164\u3164）"]) assert.equal(excused(body), false, body);
   for (const body of [`- ${good} <!-- 說明 -->`, `- _${good}_`, `~~舊的寫法~~\n\n${good}`, "使用者看得到的改變：無（只改 [型別](a.md)）"]) assert.equal(excused(body), true, body);
 
-  const app = fs.readFileSync(path.join(ROOT, "lib/float-update.ts"), "utf8");
-  assert.ok(app.includes('line.trim() !== "").map(line => line.trim().slice(0, 80)).slice(0, 6)'), "App 改了截行方式，這裡要跟著改");
+  const app = fs.readFileSync(path.join(ROOT, "lib/whats-new.ts"), "utf8");
+  assert.ok(app.includes('line.trim() !== "").map(line => line.trim().slice(0, 80)).slice(0, 12)') && app.includes("const MAX_LINES = 6;"), "App 改了截行方式，這裡要跟著改");
   const blank = ["\u200b", "\u200c", "\u200d", "\u2060", "\u200b\u200b", "\u3164"], page = { path: "components/a.tsx", before: "const a = 1;", after: "const a = 2;" };
   const run = lines => verdictNews({ files: [page], before: news(OLD_NEWS), after: added({ lines }), readBody: async () => "" }).then(result => result.ok);
   assert.equal(await run([...blank, "第七行才寫"]), false);
   assert.equal(await run([...blank.slice(1), "第六行寫"]), true);
   assert.equal(await run(["", "  ", "\uFEFF", "", "", "", "空行 App 不算"]), true);
+  // 更新紀錄看得到十二行：照抄舊版第七行以後的字也算照抄
+  const long = [{ ...OLD_NEWS[0], lines: [..."一二三四五六七"] }, OLD_NEWS[1]];
+  assert.equal((await verdictNews({ files: [page], before: news(long), after: news([{ version: "2027.01.03.1", date: "2027-01-03", lines: ["七"] }, ...long]), readBody: async () => "" })).ok, false);
 
   const seen = (before, after) => visible([{ path: "styles/a.css", before, after }]).length === 1;
   for (const [before, after] of [["a{margin:0/**/.5em}", "a{margin:0.5em}"], ["a{margin:1px/**/-2px}", "a{margin:1px-2px}"], ["a{margin:0/**/#f}", "a{margin:0#f}"], ["a{width:5/**/%}", "a{width:5%}"], [".a/**/.b{}", ".a .b{}"]]) assert.equal(seen(before, after), true, `${before} → ${after}`);
