@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { createRequire } from "node:module";
 import { JOBS, verdict } from "./final.mjs";
 import { gaps, problemsOf, runPart, share, testFiles } from "./tests.mjs";
 import { RULES, compare as compareArch, read as readCode, readRef, scan as scanArch } from "./arch.mjs";
@@ -515,4 +516,77 @@ test("更新內容：一次加兩版共用彈窗六行，第四行才寫的跳�
 
 test("更新內容：一次加兩版，第三行的新字進得了彈窗，過", async () => {
   assert.equal(await runTwo(name => ["\u200b", "\u200b", `${name}的新字`]), true);
+});
+
+// 流程檔的結構：必要檢查的名字、等哪幾項、每一步真的有跑、快取和打包共用。js-yaml 是 eslint 帶進來的
+const yaml = createRequire(import.meta.url)("js-yaml");
+const FLOW_FILES = [".github/workflows/check-all.yml", ".github/workflows/ui-check.yml", ".github/workflows/cache-warm.yml", ".github/workflows/android-shell.yml", ".github/actions/setup/action.yml", ".github/actions/browser/action.yml"];
+const readFlows = () => Object.fromEntries(FLOW_FILES.map(file => [file.split("/").at(-2) === "workflows" ? path.basename(file) : file.split("/").at(-2), fs.readFileSync(path.join(ROOT, file), "utf8").replace(/\r/g, "")]));
+
+function flowProblems(texts) {
+  const out = [], need = (ok, what) => { if (!ok) out.push(what); };
+  let docs; try { docs = Object.fromEntries(Object.entries(texts).map(([name, text]) => [name, yaml.load(text)])); } catch (error) { return [`YAML 壞了：${error.reason}`]; }
+  const all = docs["check-all.yml"]?.jobs ?? {}, ui = docs["ui-check.yml"]?.jobs ?? {};
+  const steps = job => job?.steps ?? [], uses = (job, what) => steps(job).some(step => step.uses === what), SETUP = "./.github/actions/setup", BROWSER = "./.github/actions/browser";
+  // 這一步一定會跑：有指令、沒有條件（或只有 always()）
+  const runs = (job, text) => steps(job).some(step => step.run?.includes(text) && [undefined, "always()"].includes(step.if));
+  // 量畫面的指令要一字不差：多一個參數就可能少量
+  const exact = (job, text) => steps(job).some(step => step.run === text && step.if === undefined);
+  const DRAFT = "${{ !github.event.pull_request.draft }}";
+  for (const [name, text] of Object.entries(texts)) need(!/continue-on-error|\|\| *(?:true\b|:|exit 0)|--passWithNoTests/.test(text), `${name}：失敗被吞掉`);
+
+  for (const [jobs, last, needs] of [[all, "check-all", JOBS], [ui, "check-ui", ["rules", "ui-build", "screens"]]]) {
+    need(jobs[last]?.if === "always()" && !jobs[last]?.name, `${last} 要在、名字不能改、一定要跑`);
+    need(JSON.stringify(jobs[last]?.needs) === JSON.stringify(needs), `${last} 要等 ${needs}`);
+    for (const one of needs) need(jobs[one] && !jobs[one].name && [undefined, DRAFT, `\${{ always() && !github.event.pull_request.draft }}`].includes(jobs[one].if), `${one} 要在、名字不能改、只有草稿能不跑`);
+  }
+  need(runs(all["check-all"], "gate/final.mjs"), "check-all 要跑 final.mjs");
+  const verdictRun = steps(ui["check-ui"]).map(step => step.run).join("\n");
+  need(verdictRun === ["rules", "ui-build", "screens"].map(one => `test "\${{ needs.${one}.result }}" = success`).join(" && "), "check-ui 每一項都要是成功");
+
+  need(runs(all.rules, "gate.test.mjs"), "check-all 要跑 gate.test.mjs"); need(runs(all.types, "tsc --noEmit"), "types 要查型別"); need(runs(all.build, "npm run build"), "build 要打包"); need(runs(all.prompts, "gate/prompts.mjs"), "prompts 要比對"); need(runs(all["tests-part"], "gate/tests.mjs --zone"), "tests 要跑測試");
+  for (const one of ["rules", "types", "build", "prompts", "tests-part"]) need(uses(all[one], SETUP), `${one} 要用共用環境和快取`);
+  for (const one of ["ui-rules.cjs --check", "type-scale.cjs --check", "surfaces.cjs --check", "tests/memory/ui-audit-judge.test.ts"]) need(runs(ui.rules, one), `ui rules 要跑 ${one}`);
+  for (const one of ["rules", "ui-build", "screens"]) need(uses(ui[one], SETUP), `ui ${one} 要用共用環境和快取`);
+
+  const audit = "node scripts/qa/ui/ui-audit.cjs --changed --base \"origin/${{ github.base_ref }}\"";
+  need(exact(ui["ui-build"], `${audit} --build`), "ui-build 要打包假資料版");
+  need(ui.screens?.needs?.includes("ui-build"), "screens 要等打包");
+  need(JSON.stringify(ui.screens?.strategy?.matrix) === JSON.stringify({ part: [1, 2, 3, 4, 5, 6, 7, 8] }), "screens 要分八台、一台都不能少");
+  need(exact(ui.screens, `${audit} --shard \${{ matrix.part }}/8 --workers 3 --prebuilt`), "screens 要量，用打包好的那一份");
+  need(runs(ui.screens, "ui/self-test.cjs"), "screens 要先考驗收程式");
+  need(uses(ui.screens, BROWSER), "screens 要裝瀏覽器和字型");
+  need(steps(ui["ui-build"]).some(step => step.uses?.startsWith("actions/upload-artifact@") && step.with?.name === "ui-build") && steps(ui.screens).some(step => step.uses?.startsWith("actions/download-artifact@") && step.with?.name === "ui-build"), "打包結果要傳給 screens");
+
+  const cached = name => (docs[name]?.runs?.steps ?? []).some(step => step.uses?.startsWith("actions/cache@"));
+  need(cached("setup"), "套件要有快取"); need(cached("browser"), "系統套件安裝檔要有快取");
+  need(/fonts-noto-cjk fonts-noto-core/.test(texts.browser) && /playwright install --with-deps chromium/.test(texts.browser), "字型和瀏覽器要裝齊");
+  const warm = docs["cache-warm.yml"];
+  need(warm?.on?.push?.branches?.includes("main") && uses(warm.jobs?.warm, SETUP) && uses(warm.jobs?.warm, BROWSER), "main 要預熱快取");
+  return out;
+}
+
+test("流程結構：現在的過；拿掉或放鬆必過檢查、快取、打包共用都擋", () => {
+  const good = readFlows();
+  assert.deepEqual(fs.readdirSync(path.join(ROOT, ".github/workflows")).sort(), Object.keys(good).filter(name => name.endsWith(".yml")).sort(), "新流程要列進 FLOW_FILES");
+  assert.deepEqual(flowProblems(good), []);
+  for (const [name, from, to] of [
+    ["ui-check.yml", "  check-ui:\n", "  check-ui-2:\n"], ["check-all.yml", "  check-all:\n", "  check-all:\n    name: 別的名字\n"],
+    ["ui-check.yml", "needs: [rules, ui-build, screens]", "needs: [rules, screens]"], ["ui-check.yml", ` && test "\${{ needs.ui-build.result }}" = success`, ""],
+    ["check-all.yml", "needs: [rules, types, build, prompts, tests]", "needs: [rules, types, build, prompts]"], ["ui-check.yml", "part: [1, 2, 3, 4, 5, 6, 7, 8]", "part: [1, 2, 3, 4]"],
+    ["ui-check.yml", " --workers 3 --prebuilt", " --workers 3 --prebuilt --app chat"], ["ui-check.yml", "--changed --base \"origin/${{ github.base_ref }}\" --shard", "--app chat --shard"],
+    ["ui-check.yml", "run: node scripts/qa/ui/self-test.cjs", "run: echo"], ["ui-check.yml", "- run: node scripts/qa/type-scale.cjs --check", "- if: false\n        run: node scripts/qa/type-scale.cjs --check"],
+    ["ui-check.yml", "  screens:\n    if: ${{ !github.event.pull_request.draft }}", "  screens:\n    if: ${{ false }}"], ["ui-check.yml", "name: ui-build, path: \"${{ runner.temp }}/ui-build\"", "name: other, path: x"],
+    ["check-all.yml", "- run: npm run build", "- run: npm run build || exit 0"], ["check-all.yml", "timeout-minutes: 30\n", "timeout-minutes: 30\n    continue-on-error: true\n"],
+    ["setup", "uses: actions/cache@v4", "uses: actions/checkout@v4"], ["browser", "fonts-noto-cjk ", ""], ["cache-warm.yml", "branches: [main]", "branches: [dev]"], ["check-all.yml", "jobs:\n", "jobs: [\n"],
+  ]) {
+    assert.ok(good[name].includes(from), `${name} 裡找不到要弄壞的那一段：${from}`);
+    assert.ok(flowProblems({ ...good, [name]: good[name].replace(from, to) }).length, `${name}：${from} → ${to} 沒被擋`);
+  }
+});
+
+test("介面驗收：--prebuilt 沒有打包好的網站就停", () => {
+  const { needBuild } = createRequire(import.meta.url)("../ui/ui-audit.cjs"), dir = temp("prebuilt");
+  assert.throws(() => needBuild(dir), /找不到打包好的/);
+  fs.mkdirSync(path.join(dir, ".next-ui")); fs.writeFileSync(path.join(dir, ".next-ui/BUILD_ID"), "x"); needBuild(dir);
 });

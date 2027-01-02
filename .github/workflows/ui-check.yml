@@ -19,17 +19,38 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: "24", cache: npm }
-      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - uses: ./.github/actions/setup
       - run: node scripts/qa/ui-rules.cjs --check
       - run: node scripts/qa/type-scale.cjs --check
       - run: node scripts/qa/ui/surfaces.cjs --check
       - run: npx --yes tsx --test tests/memory/ui-rules.test.ts tests/memory/type-scale.test.ts tests/memory/ui-audit-judge.test.ts
 
+  # 假資料版只打包一次，八台共用；這次沒有要量的畫面就不打包
+  ui-build:
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      built: ${{ steps.pack.outputs.built }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: ./.github/actions/setup
+      - run: node scripts/qa/ui/ui-audit.cjs --changed --base "origin/${{ github.base_ref }}" --build
+      - id: pack
+        run: |
+          if [ -f .next-ui/BUILD_ID ]; then
+            tar -czf "$RUNNER_TEMP/ui-build.tgz" --exclude=.next-ui/cache .next-ui
+            echo "built=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.pack.outputs.built == 'true'
+        uses: actions/upload-artifact@v4
+        with: { name: ui-build, path: "${{ runner.temp }}/ui-build.tgz", compression-level: 0, overwrite: true, if-no-files-found: error }
+
   # 看畫面：正式打包後用假資料真的開、真的點、真的量。只量這個 PR 影響到的 App；改到共用樣式就全部量
   screens:
     if: ${{ !github.event.pull_request.draft }}
+    needs: [ui-build]
     runs-on: ubuntu-latest
     timeout-minutes: 60
     strategy:
@@ -38,17 +59,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
-      - uses: actions/setup-node@v4
-        with: { node-version: "24", cache: npm }
-      - run: npm ci --no-audit --no-fund
-      - name: 瀏覽器和中文字型
-        run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-cjk fonts-noto-core
-          mkdir -p "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw" && npm init -y >/dev/null && npm i --no-audit --no-fund playwright@1 && npx playwright install --with-deps chromium
+      - uses: ./.github/actions/setup
+      - uses: ./.github/actions/browser
+      - if: needs.ui-build.outputs.built == 'true'
+        uses: actions/download-artifact@v4
+        with: { name: ui-build, path: "${{ runner.temp }}/ui-build" }
+      - if: needs.ui-build.outputs.built == 'true'
+        run: tar -xzf "$RUNNER_TEMP/ui-build/ui-build.tgz"
       - name: 驗收程式先考自己：做壞的畫面要擋得下來
         run: node scripts/qa/ui/self-test.cjs
         env: { NODE_PATH: "${{ runner.temp }}/pw/node_modules" }
-      - run: node scripts/qa/ui/ui-audit.cjs --changed --base "origin/${{ github.base_ref }}" --shard ${{ matrix.part }}/8 --workers 3
+      # 該量卻沒拿到打包好的網站會直接失敗，不會當成過
+      - run: node scripts/qa/ui/ui-audit.cjs --changed --base "origin/${{ github.base_ref }}" --shard ${{ matrix.part }}/8 --workers 3 --prebuilt
         env: { NODE_PATH: "${{ runner.temp }}/pw/node_modules" }
       - if: always()
         run: if [ -f output/ui-audit.md ]; then cat output/ui-audit.md >> "$GITHUB_STEP_SUMMARY"; fi
@@ -56,7 +78,7 @@ jobs:
   # main 的必要檢查只認這一個名字
   check-ui:
     if: always()
-    needs: [rules, screens]
+    needs: [rules, ui-build, screens]
     runs-on: ubuntu-latest
     steps:
-      - run: test "${{ needs.rules.result }}" = success && test "${{ needs.screens.result }}" = success
+      - run: test "${{ needs.rules.result }}" = success && test "${{ needs.ui-build.result }}" = success && test "${{ needs.screens.result }}" = success

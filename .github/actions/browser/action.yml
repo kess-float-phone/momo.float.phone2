@@ -1,0 +1,25 @@
+name: 瀏覽器和中文字型
+description: Playwright Chromium 和量畫面要的中文字型；系統套件的安裝檔存快取，鏡像站慢的時候不用重抓
+runs:
+  using: composite
+  steps:
+    - id: image
+      shell: bash
+      run: |
+        echo "name=$ImageOS-$ImageVersion" >> "$GITHUB_OUTPUT"
+        echo "os=$ImageOS" >> "$GITHUB_OUTPUT"
+        # 字型和 playwright --with-deps 走同一個 apt，安裝檔都放這裡
+        mkdir -p "$HOME/apt-debs/partial"
+        printf 'Dir::Cache::Archives "%s";\nAPT::Keep-Downloaded-Packages "true";\n' "$HOME/apt-debs" | sudo tee /etc/apt/apt.conf.d/99ci-debs > /dev/null
+    - uses: actions/cache@v4
+      with:
+        path: ~/apt-debs/*.deb
+        key: apt-debs-${{ steps.image.outputs.name }}
+        restore-keys: apt-debs-${{ steps.image.outputs.os }}-
+    # Chromium 從 CDN 下載幾秒就好，不另外存快取
+    - shell: bash
+      run: |
+        sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-cjk fonts-noto-core
+        mkdir -p "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw" && npm init -y >/dev/null && npm i --no-audit --no-fund playwright@1 && npx playwright install --with-deps chromium
+        # 舊版安裝檔清掉；快取打包是一般使用者，讀得到才存得起來
+        sudo apt-get autoclean -qq && find "$HOME/apt-debs" -maxdepth 1 -name '*.deb' -exec sudo chmod a+r {} +

@@ -1,0 +1,22 @@
+name: 預熱快取
+
+# PR 只讀得到自己和 main 存的快取。檢查流程都只在 PR 上跑，所以在 main 存一份，新 PR 才不用各自重裝
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cache-warm
+  cancel-in-progress: true
+
+jobs:
+  warm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+      - uses: ./.github/actions/browser
