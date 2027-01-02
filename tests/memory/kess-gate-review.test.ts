@@ -129,7 +129,7 @@ test("PR 不符或寫了兩個 PR，擋", t => {
   review({ id: "ctx_two", body: `${report()}\n覆核目標：PR #999` });
   review({ id: "ctx_loose", body: `覆核結論：通過\n看過 PR #${PR} 和 PR #999，提交 ${SHA}` });
   refused(verify(), /line 2 must be exactly '覆核目標：PR #527'/);
-  refused(verify("pass", "ctx_two"), /conflicting/);
+  refused(verify("pass", "ctx_two"), /must not contain/);
   refused(verify("pass", "ctx_loose"), /line 2/);
 });
 
@@ -139,7 +139,7 @@ test("提交不符或寫了兩個提交，擋", t => {
   review({ id: "ctx_two", body: `${report()}\n覆核提交：${OTHER_SHA}` });
   review({ id: "ctx_loose", body: `覆核結論：通過\n看過 PR #${PR}，提交 ${SHA} 和 ${OTHER_SHA}` });
   refused(verify(), new RegExp(`line 3 must be exactly '覆核提交：${SHA}'`));
-  refused(verify("pass", "ctx_two"), /conflicting/);
+  refused(verify("pass", "ctx_two"), /must not contain/);
   refused(verify("pass", "ctx_loose"), /line 2/);
 });
 
@@ -155,14 +155,22 @@ test("前三個非空行要照順序一字不差：缺行、換順序、附條�
   assert.equal(verify().ok, true);
 });
 
-test("後文再寫一個相反的結論，擋；換寫法、加粗、編號、夾隱形字也一樣", t => {
-  const { review, verify } = orca(t);
-  const lines = ["覆核結論：要改", "結論：不通過", "**最終結論**: 要改", "1. 覆核結論 : 退回", "【覆核結論】要改", "> 結論是不通過", "覆\u200b核結論：要改", "要改：第三項還沒修", "【要改】第三項", "覆核目標 PR #999", "覆核提交 " + OTHER_SHA];
-  lines.forEach((line, i) => { review({ id: `ctx_${i}`, body: `${report()}\n${line}` }); refused(verify("pass", `ctx_${i}`), /conflicting/); });
+test("三行之後任何位置再出現標頭字樣，擋：原樣重複、加符號、括號、縮排、夾在句子裡都一樣", t => {
+  const { review, verify } = orca(t), [head, target, commit] = report().split("\n");
+  const lines = [head, target, commit, "覆核結論：要改", "❌ 覆核結論：要改", "（覆核結論：要改）", "　　覆核結論：要改", "**覆核結論**：要改", "覆\u200b核 結論：要改", "上一輪的「覆核結論：要改」都修好了", "另見覆核目標 PR #999", `- 覆核提交 ${OTHER_SHA}`];
+  lines.forEach((line, i) => { review({ id: `ctx_${i}`, body: `${report()}\n${line}` }); refused(verify("pass", `ctx_${i}`), /must not contain/); });
   review({ id: "ctx_reject", body: `${report("要改")}\n覆核結論：通過` });
-  refused(verify("request_changes", "ctx_reject"), /conflicting/);
-  review({ body: `${report()}\n上一輪的「覆核結論：要改」都修好了，沒有要改的地方。` });
-  assert.equal(verify().ok, true, "句子裡提到不算另一個結論");
+  refused(verify("request_changes", "ctx_reject"), /must not contain/);
+});
+
+test("簽通過時，後文任何位置寫結論是要改、不通過、退回，擋；簽退回不受影響", t => {
+  const { review, verify } = orca(t);
+  const lines = ["結論：不通過", "❌ 結論：要改", "（最終結論：退回）", "**最終結論**: 要改", "結論是不通過", "結論 REQUEST_CHANGES", "我的結論： FAIL", "結論：\n要改"];
+  lines.forEach((line, i) => { review({ id: `ctx_${i}`, body: `${report()}\n${line}` }); refused(verify("pass", `ctx_${i}`), /conflicting/); });
+  review({ id: "ctx_reject", body: `${report("要改")}\n結論：要改三處` });
+  assert.equal(verify("request_changes", "ctx_reject").ok, true);
+  review({ body: `${report()}\n上一輪退回的四項都修好了，沒有要改的地方，測試結論一致。` });
+  assert.equal(verify().ok, true, "一般敘述照常通過");
 });
 
 test("兩個代理欄位都要是字串 codex：別的代理、矛盾、缺一個、拿陣列或物件冒充都擋", t => {
@@ -276,16 +284,27 @@ test("複製到一半才出現 WAL：重新複製，讀到最新的", t => {
 
 test("WAL 殘缺或表頭壞掉，擋：SQLite 會不吭聲只讀主檔的舊通過", t => {
   const patch = (at: number, bytes: number[]) => (wal: string) => { const data = fs.readFileSync(wal); data.set(bytes, at); fs.writeFileSync(wal, data); };
+  const flip = (at: number) => (wal: string) => { const data = fs.readFileSync(wal), i = at < 0 ? data.length + at : at; data[i] ^= 1; fs.writeFileSync(wal, data); };
   const cases: [string, (wal: string) => void, RegExp][] = [
     ["只剩 16 位元組", wal => fs.truncateSync(wal, 16), /shorter than its header/],
     ["magic 不對", patch(0, [0, 0, 0, 0]), /magic/],
     ["頁大小不對", patch(8, [0, 0, 0x10, 1]), /page size/],
     ["表頭 checksum 不對", patch(24, [1, 2, 3, 4]), /checksum/],
     ["現行資料尾端被截斷", wal => fs.truncateSync(wal, fs.statSync(wal).size - 100), /incomplete frame/],
+    ["末頁只翻 1 個位元", flip(-1), /frame checksum/],
+    ["第一頁翻 1 個位元", flip(32 + 24 + 100), /frame checksum/],
+    ["末幀的 salt 翻 1 個位元，裝成舊資料", flip(32 + 4120 + 8), /frame checksum/],
+    ["剛好切在兩幀中間，交易沒提交", wal => fs.truncateSync(wal, 32 + 4120), /transaction commits/],
+    ["只剩表頭", wal => fs.truncateSync(wal, 32), /no frame/],
+    ["48 位元組，尾巴是別的 salt", wal => { fs.truncateSync(wal, 32); fs.appendFileSync(wal, Buffer.alloc(16, 7)); }, /no frame/],
+    ["整幀都是別的 salt", wal => { fs.truncateSync(wal, 32); fs.appendFileSync(wal, Buffer.alloc(4120, 7)); }, /no frame/],
+    ["不是 8388608，尾巴是別的 salt", wal => fs.appendFileSync(wal, Buffer.alloc(256, 7)), /incomplete frame/],
+    ["舊幀後面又有現行幀", wal => { const data = fs.readFileSync(wal); fs.appendFileSync(wal, Buffer.concat([Buffer.alloc(4120, 7), data.subarray(32, 32 + 4120)])); }, /after leftover/],
     ["尾端不到 16 位元組", wal => fs.appendFileSync(wal, Buffer.alloc(15, 1)), /incomplete frame/],
   ];
   const { damageable, verify } = orca(t), damaged = damageable();
-  refused(verify("pass", "ctx_review", damaged(() => {})), /line 1 must be exactly/); // 沒弄壞時讀得到 WAL 裡的要改
+  t.mock.method(Atomics, "wait", () => "timed-out"); // 壞檔重試也不會好，不用真的等
+  refused(verify("pass", "ctx_review", damaged(wal => assert.equal(fs.statSync(wal).size, 8272))), /line 1 must be exactly/); // 沒弄壞時讀得到 WAL 裡的要改
   for (const [name, damage, why] of cases) {
     const result = verify("pass", "ctx_review", damaged(damage));
     assert.equal(result.ok, false, name);

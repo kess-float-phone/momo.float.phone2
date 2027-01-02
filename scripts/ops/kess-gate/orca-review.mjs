@@ -8,6 +8,7 @@ import { DatabaseSync } from "node:sqlite";
 const MAX_COPY_ATTEMPTS = 5;
 const WAL_HEADER = 32;
 const FRAME_HEADER = 24;
+const JOURNAL_SIZE_LIMIT = 8388608; // Orca's PRAGMA journal_size_limit
 
 const identity = (st) => [st.dev, st.ino, st.size, st.mtimeNs].join(":");
 
@@ -19,8 +20,9 @@ function sourceState(dbPath) {
   return { hasWal: Boolean(wal), token: `${identity(fs.statSync(dbPath, { bigint: true }))}|${wal ? identity(wal) : "none"}` };
 }
 
-// SQLite silently ignores a WAL with a damaged header and reads only the main file, which may hold an older verdict.
-// Returns why the copied WAL cannot be trusted, or null.
+// SQLite silently stops at the first WAL frame it cannot verify and serves older data, which may hold an older verdict.
+// So verify the copied WAL as the file format defines it: header, then the cumulative checksum of every current frame.
+// Returns why it cannot be trusted, or null.
 function walProblem(walPath) {
   const wal = fs.readFileSync(walPath);
   if (!wal.length) return null; // empty is normal: just checkpointed with truncation
@@ -29,20 +31,40 @@ function walProblem(walPath) {
   if (magic !== 0x377f0682 && magic !== 0x377f0683) return "-wal has no valid magic number";
   const pageSize = wal.readUInt32BE(8);
   if (pageSize < 512 || pageSize > 65536 || (pageSize & (pageSize - 1)) !== 0) return "-wal has an invalid page size";
-  const word = magic === 0x377f0683 ? (at) => wal.readUInt32BE(at) : (at) => wal.readUInt32LE(at);
+
+  const view = new DataView(wal.buffer, wal.byteOffset, wal.length), littleEndian = magic === 0x377f0682;
   let s0 = 0, s1 = 0;
-  for (let at = 0; at < 24; at += 8) {
-    s0 = (s0 + word(at) + s1) >>> 0;
-    s1 = (s1 + word(at + 4) + s0) >>> 0;
+  const add = (from, to) => {
+    for (let at = from; at < to; at += 8) {
+      s0 = (s0 + view.getUint32(at, littleEndian) + s1) >>> 0;
+      s1 = (s1 + view.getUint32(at + 4, littleEndian) + s0) >>> 0;
+    }
+  };
+  const sumIsAt = (at) => s0 === view.getUint32(at) && s1 === view.getUint32(at + 4);
+  const hasCurrentSalt = (at) => wal.subarray(at + 8, at + 16).equals(wal.subarray(16, 24));
+
+  add(0, 24);
+  if (!sumIsAt(24)) return "-wal header checksum does not match";
+  const frameSize = FRAME_HEADER + pageSize;
+  let at = WAL_HEADER, lastCurrent = 0, leftover = false;
+  for (; at + frameSize <= wal.length; at += frameSize) {
+    if (leftover) {
+      if (hasCurrentSalt(at)) return "-wal has a current frame after leftover frames";
+      continue;
+    }
+    add(at, at + 8);
+    add(at + FRAME_HEADER, at + frameSize);
+    // The checksum does not cover the salts: a frame that continues the chain under another salt is damaged, not leftover
+    if (hasCurrentSalt(at) !== sumIsAt(at + 16)) return "-wal frame checksum does not match";
+    if (!hasCurrentSalt(at)) leftover = true;
+    else if (view.getUint32(at) === 0) return "-wal frame has no page number";
+    else lastCurrent = at;
   }
-  if (s0 !== wal.readUInt32BE(24) || s1 !== wal.readUInt32BE(28)) return "-wal header checksum does not match";
-  // Orca sets journal_size_limit, so SQLite may cut a reused WAL in the middle of a frame left over from an earlier round.
-  // That tail carries other salts and is never read; a partial frame with the current salts is truncated live data.
-  const tail = (wal.length - WAL_HEADER) % (FRAME_HEADER + pageSize);
-  if (tail) {
-    const at = wal.length - tail;
-    if (tail < 16 || wal.subarray(at + 8, at + 16).equals(wal.subarray(16, 24))) return "-wal ends in an incomplete frame";
-  }
+  if (!lastCurrent) return "-wal has no frame matching its header";
+  // A reused WAL cut to journal_size_limit may end inside a frame of an earlier round; any other partial frame is damage
+  const tail = wal.length - at;
+  if (tail && (wal.length !== JOURNAL_SIZE_LIMIT || tail < 16 || hasCurrentSalt(at))) return "-wal ends in an incomplete frame";
+  if (view.getUint32(lastCurrent + 4) === 0) return "-wal ends before its transaction commits"; // cut exactly between frames
   return null;
 }
 
@@ -92,22 +114,24 @@ function workerIdentity(startOptions) {
 
 const CONCLUSION = { pass: "通過", request_changes: "要改" };
 const LINE_BREAK = /\r\n|[\n\r\v\f\u0085\u2028\u2029]/;
-// A line that states a conclusion, target or commit again, whatever its markup, numbering or character width
-const HEADER_LIKE = /^(?:(?:(?:最終|最後|整體|總|覆核|審查)\s*)*結論(?:\s*:|[\s是為]*(?:通過|不通過|未通過|要改|退回))|覆核(?:目標|提交)\s*(?::|PR|#|[0-9a-f]{7}))/i;
-const BARE_REJECT = /^要改(?:$|[\s,。;:!])/;
-const plain = (line) => line.normalize("NFKC").replace(/[\p{Cf}*_`~#>]/gu, "").replace(/[\[\]【】「」『』]/g, " ").replace(/^[\s\-•·\d.)、]+/, "").trim();
+const HEADER_WORDS = ["覆核結論", "覆核目標", "覆核提交"];
+const STATES_REJECT = /結論[是為]?(?:要改|不通過|退回|REQUESTCHANGES|FAIL)/i;
+// Only letters, digits and sentence breaks survive, so markup, spacing, emoji or invisible characters cannot split a phrase
+const compact = (value) => String(value ?? "").normalize("NFKC").replace(/(?![。、,.;!?])[^\p{L}\p{N}]/gu, "");
 
-// The first three non-empty lines must be exactly the three headers; nothing later may contradict them.
+// The first three non-empty lines must be exactly the three headers, and the rest must not contain a header word anywhere.
 function headerProblem(report, prNum, expectedSha, verdict) {
-  const sameSha = (line) => line.replace(/[0-9a-f]{40}$/i, (sha) => sha.toLowerCase());
   const expected = [`覆核結論：${CONCLUSION[verdict]}`, `覆核目標：PR #${prNum}`, `覆核提交：${expectedSha.toLowerCase()}`];
-  const lines = String(report.body ?? "").split(LINE_BREAK).filter((line) => line.trim()).map(sameSha);
-  const wrong = expected.findIndex((line, i) => lines[i] !== line);
+  const lines = String(report.body ?? "").split(LINE_BREAK).filter((line) => line.trim());
+  const wrong = expected.findIndex((line, i) => (i === 2 ? lines[i]?.toLowerCase() : lines[i]) !== line);
   if (wrong >= 0) return `Codex report line ${wrong + 1} must be exactly '${expected[wrong]}'`;
-  const rest = [...String(report.subject ?? "").split(LINE_BREAK).map(sameSha), ...lines.slice(3)];
-  const conflict = rest.some((line) => !expected.includes(line)
-    && (HEADER_LIKE.test(plain(line)) || (verdict === "pass" && BARE_REJECT.test(plain(line)))));
-  return conflict ? "Codex report states a second, conflicting conclusion, target or commit" : null;
+  const rest = compact(lines.slice(3).join("\n"));
+  const repeated = HEADER_WORDS.find((word) => rest.includes(word));
+  if (repeated) return `Codex report must not contain '${repeated}' after its first three lines`;
+  if (verdict === "pass" && [rest, compact(report.subject)].some((part) => STATES_REJECT.test(part))) {
+    return "Codex report states a conflicting conclusion";
+  }
+  return null;
 }
 
 export function verifyCodexReview(policy, dispatchId, prNum, expectedSha, verdict) {
