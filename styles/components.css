@@ -2604,12 +2604,16 @@ button.quick-action-select-shell > span {
   color: var(--c-icon-active);
 }
 
-/* 分組列：組名在左，選了幾本在右 */
+/* 分組列：組名在左，選了幾本在右。右邊太長就折行，不能把整列撐出卡片、把組名擠沒 */
 .quick-action-group > span { flex: 1 1 auto; }
 .quick-action-group small {
-  flex: 0 0 auto;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 70%;
   display: flex;
-  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 2px 8px;
   color: var(--qa-soft);
   font-size: calc(var(--type-note) * var(--app-text-scale, 1));
   font-weight: var(--float-weight, 400);

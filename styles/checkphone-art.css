@@ -614,7 +614,7 @@
     [class$="-bottom-nav"] span:not(.is-active)
   ) { color: var(--cph-text) !important; }
   /* 下面選中的那一頁：字跟旁邊一樣粗，用這頁原本的選中色分出來（小紅書＝上面分頁底線的紅） */
-  & .cp-xhs-tab.is-active .cp-xhs-tab-inner :is(span:not(.cp-xhs-tab-badge),svg) { color: #ff2442 !important; }
+  & .cp-xhs-tab.is-active .cp-xhs-tab-inner :is(span:not(.cp-xhs-tab-badge),svg) { color: color-mix(in srgb, #ff2442 76%, var(--cph-ink)) !important; }
   & .cp-youtube-bottom-nav .is-active { color: var(--cph-ink); }
   & .cp-chat-body .cp-scroll-guard button:has(strong) > div:first-child:not(:only-child) {
     background: var(--chat-soft) !important;
