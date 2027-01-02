@@ -25,5 +25,5 @@ test("選中的分頁不靠粗細：小紅書下面那排跟上面底線同一�
   const css = readFileSync("styles/xiaohongshu.css", "utf8");
   assert.match(css, /\.xhs-tabbar \.cp-xhs-tab\.is-active \{ color: var\(--xhs-tab-accent\)/);
   assert.match(css, /header-title\.is-active::after \{[^}]*background: var\(--xhs-tab-accent\)/);
-  assert.match(readFileSync("styles/checkphone-art.css", "utf8"), /\.cp-xhs-tab\.is-active \.cp-xhs-tab-inner [^{]*\{ color: #ff2442 !important; \}/);
+  assert.match(readFileSync("styles/checkphone-art.css", "utf8"), /\.cp-xhs-tab\.is-active \.cp-xhs-tab-inner [^{]*\{ color: color-mix\(in srgb, #ff2442 \d+%, var\(--cph-ink\)\) !important; \}/);
 });
