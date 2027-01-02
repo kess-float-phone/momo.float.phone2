@@ -19,7 +19,7 @@ import * as think from "../../lib/thinking-level";
 import * as plain from "../../lib/plain-error";
 import * as reason from "../../lib/provider-error-text";
 import * as clip from "../../lib/clip-text";
-import { determineBaseUrl } from "../../lib/api-helpers";
+import * as apiHelpers from "../../lib/api-helpers";
 import { BACKUP_EXCLUDED_KV_KEYS } from "../../lib/data-management/modules";
 
 // ── 預設、世界書、正則的庫 ──
@@ -123,7 +123,7 @@ function apiPage(over: Record<string, unknown> = {}, globals: Record<string, unk
     const kids = (node: any) => [node.props.children].flat(9);
     const page = mountFile("components/settings/api-settings.tsx", "ApiSettings", {
         "../phone-settings-app": { SettingsContext: { val: { setSubpageRightAction() {} } } }, "@/lib/chat-api-configs": chatApis, "@/lib/settings-storage": store, "@/lib/settings-drafts": drafts,
-        "@/lib/settings-delete-notice": { describeDeleteImpact: () => "" }, "@/lib/api-helpers": { determineBaseUrl, simpleLLMCall: async () => ({ content: "好" }) }, "@/lib/thinking-level": think,
+        "@/lib/settings-delete-notice": { describeDeleteImpact: () => "" }, "@/lib/api-helpers": { ...apiHelpers, simpleLLMCall: async () => ({ content: "好" }) }, "@/lib/thinking-level": think,
         "@/lib/plain-error": plain, "@/lib/provider-error-text": reason, "@/lib/clip-text": clip, "@/lib/memory-embedding": { isEmbeddingModelName: () => false }, ...over,
     }, { localStorage: { getItem: () => null, setItem() {} }, ...globals });
     const draw = () => page.render();

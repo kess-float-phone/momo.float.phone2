@@ -13,6 +13,39 @@
 #   # Add ONLY the commander OS user to group kess-gate-client (NOT group kess-gate):
 #   #   sudo usermod -aG kess-gate-client <commander-user>
 #   # Verify isolation: as <commander-user>, `test ! -r /etc/kess-gate/private-key.pem && echo OK` MUST print OK.
+#
+# The service imports orca-review.mjs from its own directory. Install and update both files together, or it will not start:
+#   sudo cp scripts/ops/kess-gate/orca-review.mjs /usr/local/lib/kess-gate/orca-review.mjs
+#   sudo chown root:root /usr/local/lib/kess-gate/orca-review.mjs && sudo chmod 0644 /usr/local/lib/kess-gate/orca-review.mjs
+#
+# Minimal read-only access to Orca's database. policy.json "orcaDbPath" = /path/to/orca/orchestration.db.
+# Install package `acl` first (provides setfacl and getfacl), e.g. sudo apt-get install acl.
+# The service copies exactly two files, orchestration.db and orchestration.db-wal, into its PrivateTmp and reads the copy.
+# Run every command below as the files' owner, never as root, and with -P: a swapped symlink then cannot grant access elsewhere.
+#   # 1. Traverse only (x) on each ancestor directory that others cannot already enter; never r, never a default ACL (-d):
+#   #   sudo -u <orca-user> setfacl -P -m u:kess-gate:x /path/to/orca        # repeat for each such parent
+#   # 2. Read only (r) on the two files, only if each is a regular file and not a symlink:
+#   #   sudo -u <orca-user> sh -c 'for f in /path/to/orca/orchestration.db /path/to/orca/orchestration.db-wal; do if [ -f "$f" ] && [ ! -L "$f" ]; then setfacl -P -m u:kess-gate:r "$f"; fi; done'
+#   # 3. On every start Orca recreates -wal and chmods both files to 0600, which voids their ACL entries.
+#   #    Restore them with the two units below (same owner, same checks).
+#   #    setfacl itself counts as a change, so it runs only when getfacl shows no effective r (a voided entry reads
+#   #    `user:kess-gate:r-- #effective:---`); the sleep lets Orca finish opening and keeps bursts below systemd's start limit.
+#   #      /etc/systemd/system/kess-gate-db-acl.path
+#   #        [Path]
+#   #        PathChanged=/path/to/orca/orchestration.db
+#   #        PathChanged=/path/to/orca/orchestration.db-wal
+#   #        [Install]
+#   #        WantedBy=multi-user.target
+#   #      /etc/systemd/system/kess-gate-db-acl.service
+#   #        [Service]
+#   #        Type=oneshot
+#   #        User=<orca-user>
+#   #        ExecStartPre=/bin/sleep 5
+#   #        ExecStart=/bin/sh -c 'for f in /path/to/orca/orchestration.db /path/to/orca/orchestration.db-wal; do if [ -f "$$f" ] && [ ! -L "$$f" ]; then getfacl -P -cp "$$f" | grep -qx "user:kess-gate:r--" || setfacl -P -m u:kess-gate:r "$$f"; fi; done'
+#   #      sudo systemctl daemon-reload && sudo systemctl enable --now kess-gate-db-acl.path
+#   # Verify: `sudo -u kess-gate head -c 16 <file>` works for both files; `sudo -u kess-gate ls /path/to/orca` MUST be denied.
+#   # Until access is restored the service refuses to sign; it never falls back to data without the WAL.
+# Keep ProtectHome=read-only below: `true` would hide a database under /home, `false` would allow writes.
 
 [Unit]
 Description=Kess Engineering OS-Isolated Attestation Service

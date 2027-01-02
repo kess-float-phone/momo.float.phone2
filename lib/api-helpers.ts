@@ -59,10 +59,12 @@ export function buildRequestHeaders(config: ApiConfig, baseUrl: string): Record<
         "Content-Type": "application/json",
     };
 
-    if (config.provider === "Anthropic" && !config.baseUrl) {
+    if (isNativeAnthropicApi(config)) {
         // Native Anthropic API uses x-api-key
         headers["x-api-key"] = config.apiKey;
         headers["anthropic-version"] = "2023-06-01";
+        // 瀏覽器直連要帶這個，官方才回 CORS 放行標頭；中轉站禁止帶（它的 CORS 多半不收沒見過的標頭）
+        headers["anthropic-dangerous-direct-browser-access"] = "true";
     } else {
         // All others (including Anthropic via proxy/relay) use Bearer token
         headers["Authorization"] = `Bearer ${config.apiKey}`;

@@ -17,7 +17,7 @@ import * as drafts from "../../lib/settings-drafts";
 import * as plain from "../../lib/plain-error";
 import * as reason from "../../lib/provider-error-text";
 import * as clip from "../../lib/clip-text";
-import { determineBaseUrl } from "../../lib/api-helpers";
+import * as apiHelpers from "../../lib/api-helpers";
 import { kvGet, kvSet } from "../../lib/kv-db";
 
 type Node = { type: unknown; props: Record<string, any> };
@@ -162,7 +162,7 @@ test("官方網址留空或自己填一樣，送出去的參數相同；別家�
 
 function apiPage(over: { reply?: Promise<any>; list?: Promise<any> }) {
     store.saveApiConfigs([{ id: "甲", name: "甲", provider: "OpenAI", apiKey: "fixture-value", defaultModel: "m", baseUrl: "https://a.invalid/v1" } as any]);
-    const page = mountFile("components/settings/api-settings.tsx", "ApiSettings", { "../phone-settings-app": { SettingsContext: { val: { setSubpageRightAction() {} } } }, "@/lib/chat-api-configs": chatApis, "@/lib/settings-storage": store, "@/lib/settings-drafts": drafts, "@/lib/settings-delete-notice": { describeDeleteImpact: () => "" }, "@/lib/api-helpers": { determineBaseUrl, simpleLLMCall: () => over.reply ?? Promise.resolve({ content: "好" }) }, "@/lib/thinking-level": thinking, "@/lib/plain-error": plain, "@/lib/provider-error-text": reason, "@/lib/clip-text": clip, "@/lib/memory-embedding": { isEmbeddingModelName: () => false } }, { localStorage: { getItem: () => null, setItem() {} }, fetch: async () => ({ ok: true, json: () => over.list ?? Promise.resolve({ data: [] }) }) });
+    const page = mountFile("components/settings/api-settings.tsx", "ApiSettings", { "../phone-settings-app": { SettingsContext: { val: { setSubpageRightAction() {} } } }, "@/lib/chat-api-configs": chatApis, "@/lib/settings-storage": store, "@/lib/settings-drafts": drafts, "@/lib/settings-delete-notice": { describeDeleteImpact: () => "" }, "@/lib/api-helpers": { ...apiHelpers, simpleLLMCall: () => over.reply ?? Promise.resolve({ content: "好" }) }, "@/lib/thinking-level": thinking, "@/lib/plain-error": plain, "@/lib/provider-error-text": reason, "@/lib/clip-text": clip, "@/lib/memory-embedding": { isEmbeddingModelName: () => false } }, { localStorage: { getItem: () => null, setItem() {} }, fetch: async () => ({ ok: true, json: () => over.list ?? Promise.resolve({ data: [] }) }) });
     const draw = (): Node[] => page.render(); draw(); draw(); const by = (label: string) => draw().find(node => node.props["aria-label"] === label)!.props; by("編輯 甲").onClick(); draw();
     return { draw, by, change: (from: string, to: string) => { draw().find(node => node.props.value === from && node.props.onChange && node.type !== "select")!.props.onChange(typed(to)); draw(); }, press: (label: string) => draw().find(node => node.type === "button" && text(node).includes(label))!.props.onClick(), all: () => draw().map(text).join("\n") };
 }
