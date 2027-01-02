@@ -5926,6 +5926,9 @@ button.quick-action-select-shell > span {
   gap: 1px;
 }
 
+/* 只有一行字的選項照共用高度；按得到的 44 由 .ui-chip 的透明範圍撐。左右內距收窄，320 寬的「自動記住」才排得成一行 */
+.mem-now-chips .mem-tier-chip { min-height: 0; padding-inline: 4px; }
+
 .mem-tier-nums {
   font-size: calc(var(--type-note) * var(--app-text-scale, 1));
   opacity: 0.8;

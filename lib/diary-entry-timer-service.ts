@@ -11,6 +11,7 @@ import {
 } from "./diary-entry-storage";
 import { isCharacterGone, isCharacterGoneError } from "./gone";
 import { planDiaryTimer, stampDiaryTimer } from "./diary-entry-timer-plan";
+import { runNotePeekCheck } from "./note-peek";
 
 const CHECK_INTERVAL_MS = 60_000;
 
@@ -99,9 +100,15 @@ export async function runDiaryEntryTimerCheck(): Promise<void> {
   }
 }
 
+/** 手記的兩件定時的事：角色寫日記、偷看我的手記 */
+function runChecks(): void {
+  void runDiaryEntryTimerCheck();
+  void runNotePeekCheck();
+}
+
 function handleVisibilityChange(): void {
   if (typeof document === "undefined" || document.visibilityState !== "visible") return;
-  void runDiaryEntryTimerCheck();
+  runChecks();
 }
 
 function handleSettingsUpdated(): void {
@@ -110,12 +117,10 @@ function handleSettingsUpdated(): void {
 
 export function startDiaryEntryTimerService(): void {
   if (typeof window === "undefined" || stopInterval) return;
-  stopInterval = bgSetInterval(() => {
-    void runDiaryEntryTimerCheck();
-  }, CHECK_INTERVAL_MS);
+  stopInterval = bgSetInterval(runChecks, CHECK_INTERVAL_MS);
   document.addEventListener("visibilitychange", handleVisibilityChange);
   window.addEventListener(DIARY_ENTRY_TIMER_SETTINGS_UPDATED_EVENT, handleSettingsUpdated);
-  void runDiaryEntryTimerCheck();
+  runChecks();
 }
 
 export function stopDiaryEntryTimerService(): void {

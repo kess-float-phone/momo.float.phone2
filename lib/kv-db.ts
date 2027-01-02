@@ -3,7 +3,7 @@
 // Replaces all localStorage usage to avoid the ~5-10MB quota limit.
 
 import Dexie from "dexie";
-import { DurableTable, readWithReopen } from "./durable-table";
+import { DurableTable, orStall, readWithReopen } from "./durable-table";
 
 class KvDatabase extends Dexie {
     entries!: Dexie.Table<{ key: string; value: string }, string>;
@@ -229,6 +229,56 @@ export async function kvReload(key: string): Promise<void> {
         _cache.set(key, value);
         _stored.set(key, value);
     } catch { /* 照原本的 */ }
+}
+
+// ── 直接對資料庫讀改寫 ──
+export type KvTx = {
+    /** 資料庫裡現在的值；這一頁剛存、還在寫的算最新 */
+    get(key: string): Promise<string | null>;
+    withPrefix(prefix: string): Promise<Array<{ key: string; value: string }>>;
+    /** null 是刪掉 */
+    set(key: string, value: string | null): void;
+};
+
+/**
+ * 讀最新的、判斷、寫回，全部在同一筆資料庫交易裡：別的分頁插不進來，也不看這一頁的舊快取。
+ * 讀不到、寫不進去都丟錯，什麼都不會改到，禁止當成「沒有資料」。寫好才更新快取。
+ * work 裡只能等 tx 的讀取（等別的事交易會自己結束）；連線斷掉會重開再做一次，所以重做要得到一樣的結果。
+ */
+export function kvTransaction<T>(work: (tx: KvTx) => Promise<T>): Promise<T> {
+    return readWithReopen(kvDb, async () => {
+        const seen = new Map<string, string | null>(), changes = new Map<string, string | null>();
+        const latest = (key: string, stored: string | null): string | null => {
+            if (changes.has(key)) return changes.get(key)!;
+            const mine = kvWrites.unsettled(key), value = mine === undefined ? stored : mine?.value ?? null;
+            seen.set(key, value);
+            return value;
+        };
+        const tx: KvTx = {
+            get: async key => latest(key, (await kvDb.entries.get(key))?.value ?? null),
+            withPrefix: async prefix => {
+                const rows = new Map((await kvDb.entries.where("key").startsWith(prefix).toArray()).map(row => [row.key, row.value]));
+                // 快取有、資料庫沒有的是別的分頁拿掉的：一起換掉
+                for (const key of kvKeysWithPrefix(prefix)) if (!rows.has(key)) latest(key, null);
+                return [...rows].flatMap(([key, stored]) => { const value = latest(key, stored); return value === null ? [] : [{ key, value }]; });
+            },
+            set: (key, value) => { changes.set(key, value); },
+        };
+        const answer = await orStall(kvDb.transaction("rw", kvDb.entries, async () => {
+            const result = await work(tx);
+            const gone = [...changes].flatMap(([key, value]) => value === null ? [key] : []);
+            const puts = [...changes].flatMap(([key, value]) => value === null ? [] : [{ key, value }]);
+            if (gone.length) await kvDb.entries.bulkDelete(gone);
+            if (puts.length) await kvDb.entries.bulkPut(puts);
+            return result;
+        }), 1, () => { /* 太晚才寫好的：下一次讀就看得到 */ });
+        kvWrites.superseded([...changes.keys()]);
+        for (const [key, value] of new Map([...seen, ...changes])) {
+            if (kvWrites.unsettled(key) !== undefined) continue;
+            if (value === null) { _cache.delete(key); _stored.delete(key); } else { _cache.set(key, value); _stored.set(key, value); }
+        }
+        return answer;
+    });
 }
 
 // ── Write: update cache + fire-and-forget to IDB ──

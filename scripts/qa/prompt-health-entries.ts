@@ -38,6 +38,14 @@ export async function entries(): Promise<Entry[]> {
 
   const diary = await import("../../lib/diary-entry-engine"), diaries = await import("../../lib/diary-entry-storage");
   add("日記", "寫日記", () => diary.generateDiaryEntryForCharacter(A, diaries.loadDiaryEntries()));
+  const peekNote = await import("../../lib/note-peek"), myNotes = await import("../../lib/my-notes-storage");
+  add("日記", "偷看我的手記", async () => {
+    // 照真的走一遍：打開、勾選、之後才寫；沒授權的組不出來
+    await myNotes.updatePeekSettings({ enabled: true }, NOW - 3e8); await myNotes.updatePeekSettings({ character: { id: A, on: true } }, NOW - 3e8);
+    const note = await myNotes.saveMyNote({ title: "雨天", body: "雨下了三天，想喝紅豆湯" }, NOW - 2e8);
+    const { apiConfig, messages } = await peekNote.buildPeekRequest(note!, A);
+    return { messages: engine.previewMessagesForApi(apiConfig, null, messages) };
+  }, view);
   const letters = await import("../../lib/future-letters");
   add("時光信", "寫信", () => letters.writeFutureLetter(A, "寫寫花店"));
   add("時光信", "回慢信", () => letters.previewLetterPrompt(A, { replyTo: { id: "fx", characterId: A, writtenAt: iso(NOW - 3e8), deliverOn: "2026-12-21", title: "慢信", body: "最近常下雨，想喝紅豆湯。", delivered: true, from: "user", replyPending: true } as Any }), view);

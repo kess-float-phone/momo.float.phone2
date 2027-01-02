@@ -27,6 +27,7 @@ import { isDiaryEntriesKey, mergeImportedDiaries } from "../diary-entry-storage"
 import { kvEntries, kvGet, kvRemove, kvSetAsync } from "../kv-db";
 import { keepExistingMedia, keepExistingMediaInString } from "./keep-media";
 import { keepsPhoneVersions, replacedInBackup, withoutReplacedTurns } from "./replaced-on-restore";
+import { deletedNoteIds, importMyNotes, isMyNotesKey } from "../my-notes-storage";
 import { mergeReplaced, REPLY_REPLACED_PREFIX } from "../replaced-replies";
 import { REPLY_VERSIONS_PREFIX } from "../reply-versions-store";
 
@@ -488,9 +489,10 @@ async function readKvRecords(source: KvSource): Promise<{ key: string; value: st
     db?.close();
   }
 
-  // 記憶體快取仍然要並進來：kvSet 是先寫快取再非同步落盤，快取可能比 IndexedDB 新
+  // 記憶體快取仍然要並進來：kvSet 是先寫快取再非同步落盤，快取可能比 IndexedDB 新。
+  // 手記那幾格只用交易寫、寫好才進快取，快取只會比較舊（別的分頁改過、刪過）：只認資料庫
   for (const record of kvEntries()) {
-    if (matchesKey(record.key, source)) byKey.set(record.key, record);
+    if (matchesKey(record.key, source) && !isMyNotesKey(record.key)) byKey.set(record.key, record);
   }
   return Array.from(byKey.values()).sort((a, b) => a.key.localeCompare(b.key));
 }
@@ -691,6 +693,11 @@ async function ensureStores(dbName: string, specs: StoreSpec[]): Promise<IDBData
   return db;
 }
 
+const myNoteIdOf = (value: unknown): string | undefined => {
+  const id = isRecord(value) && isRecord(value.metadata) ? value.metadata.myNoteId : undefined;
+  return typeof id === "string" ? id : undefined;
+};
+
 type IndexedDbStores = Extract<SourceBackup, { type: "indexeddb" }>["stores"];
 
 /** 漫卷：先把存檔照章合好存進去，再回傳剩下要照一般做法放的（訊息已換到對的章） */
@@ -792,6 +799,8 @@ export async function importSource(
       try {
         lostMedia = false;
         const restored = await deserializeStorageString(record.value, trackedResolver);
+        // 她自己寫的手記和偷看紀錄：照新舊合，哪一種匯入都不整包蓋；偷看設定照這次選的匯入方式。都不看快取
+        if (isMyNotesKey(record.key)) { result[await importMyNotes(record.key, restored, overwrite)] += 1; continue; }
         // 等圖片的時候手機上可能又存了新的，讀完才拿現在的來合
         const existing = kvGet(record.key);
         // 日記分成好幾段存，舊備份還放在兩個分類：照每一篇的 id 合，不是整段蓋掉
@@ -871,10 +880,13 @@ export async function importSource(
         onProgress?.(doneRecords, totalRecords);
         continue;
       }
+      // 手記已經刪掉：看過它的那幾位的記憶不帶回來
+      const deletedNotes = payload.dbName === MEMORY_DB_NAME && storePayload.name === MEMORY_STORE_NAME && storePayload.records.some(record => myNoteIdOf(record.value)) ? await deletedNoteIds() : null;
       const replaced = payload.dbName === "AiPhoneChatDB" && storePayload.name === "messages" ? await replacedInBackup(db, storePayload.records) : null;
       for (let recordIndex = 0; recordIndex < storePayload.records.length; recordIndex += 1) {
         // 手機上已經重新生成、換成新的那版：舊的不加回來
         if (replaced?.size && replaced.has((storePayload.records[recordIndex].value as { id?: string } | null)?.id ?? "")) { result.skipped += 1; tick(); continue; }
+        if (deletedNotes?.has(myNoteIdOf(storePayload.records[recordIndex].value) ?? "")) { result.skipped += 1; tick(); continue; }
         let done: Promise<void> | null = null;
         try {
           const record = storePayload.records[recordIndex];

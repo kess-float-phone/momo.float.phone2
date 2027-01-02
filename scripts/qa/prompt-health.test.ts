@@ -1,5 +1,6 @@
 // 把每個入口真的會送出的整份存下來比改前改後：OUT=檔案 npx tsx --test scripts/qa/prompt-health.test.ts
 import "../../tests/memory/helpers/env";
+import "../../tests/memory/helpers/kv-real";
 import "../../lib/dwelling-storage"; // 先讀：棲所照「沒有資料庫」走，拿得到空房間
 import "../../tests/memory/helpers/fake-idb";
 import test from "node:test";

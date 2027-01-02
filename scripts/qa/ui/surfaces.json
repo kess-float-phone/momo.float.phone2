@@ -1,5 +1,15 @@
 {
  "seen": {
+  "components/diary/my-notes.tsx｜PageShell｜我的手記": "diary/我的手記",
+  "components/diary/my-notes.tsx｜dialog｜讀我的手記": "diary/我的手記/讀手記：薄荷",
+  "components/diary/my-notes.tsx｜PageShell｜我的手記（第 2 個）": "diary/我的手記/讀手記：薄荷",
+  "components/diary/my-notes.tsx｜dialog｜編輯手記／寫手記": "diary/我的手記/寫一篇",
+  "components/diary/my-notes.tsx｜PageShell｜編輯手記／寫手記": "diary/我的手記/寫一篇",
+  "components/diary/my-notes.tsx｜PeekSettingsSheet｜沒有固定標題": "diary/我的手記/偷看手記設定",
+  "components/diary/my-notes.tsx｜ConfirmDialog｜放棄這次修改？": "diary/我的手記/寫一篇/填 a/返回",
+  "components/diary/my-notes.tsx｜ConfirmDialog｜刪除手記": "diary/我的手記/讀手記：薄荷/這篇手記 的選單/刪除",
+  "components/diary/my-notes.tsx｜BottomSheet｜偷看手記": "diary/我的手記/偷看手記設定",
+  "components/diary/my-notes.tsx｜ConfirmDialog｜開啟偷看手記？／讓這位也看？": "diary/我的手記/偷看手記設定/偷看手記",
   "components/settings/api-settings.tsx｜SortSheet｜調整順序": "settings/正則規則/新增或匯入",
   "components/settings/api-settings.tsx｜ConfirmDialog｜確認刪除？": "resources/阿晴/核心/刪除這條記憶",
   "components/settings/voice-settings.tsx｜SortSheet｜調整語音方案順序": "settings/語音 API/新增語音方案/調整順序",

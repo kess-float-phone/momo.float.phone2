@@ -89,7 +89,7 @@ class StalledWriteError extends Error {
 }
 
 /** 等 work；太久就丟 StalledWriteError。之後才有結果的交給 late，不再影響這一次。 */
-function orStall<R>(work: Promise<R>, rows: number, late: (ok: boolean) => void): Promise<R> {
+export function orStall<R>(work: Promise<R>, rows: number, late: (ok: boolean) => void): Promise<R> {
     return new Promise((resolve, reject) => {
         let over = false;
         let timer: ReturnType<typeof setTimeout>;
@@ -371,6 +371,23 @@ export class DurableTable<T> {
     /** 這一筆還沒存進去 */
     isPending(key: string): boolean {
         return this.pending.has(key);
+    }
+
+    /** 還沒確定存好的那一份（正在寫的也算；要刪掉的是 null）；已經存好、沒動過的回 undefined */
+    unsettled(key: string): T | null | undefined {
+        const op = this.open.get(key);
+        return op && (op.type === "put" ? op.value : null);
+    }
+
+    /** 這幾筆已經由另一筆交易直接寫好了：欠著的舊寫入不要再補，免得蓋回去 */
+    superseded(keys: readonly string[]): void {
+        for (const key of keys) {
+            this.pending.delete(key);
+            this.open.delete(key);
+            this.latest.delete(key);
+            store()?.removeItem(this.rescueName + key);
+        }
+        if (this.pending.size === 0 && !this.keep && _dirty.delete(this as unknown as DurableTable<never>)) announce();
     }
 
     put(value: T): Promise<void> {

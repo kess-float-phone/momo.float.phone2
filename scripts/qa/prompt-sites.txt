@@ -54,6 +54,7 @@ lib/memory-summarizer.ts  記憶・整理私聊
 lib/mixology/engine.ts  調酒・對話、重寫原因・獨家特調
 lib/moments-engine.ts  朋友圈・發文、朋友圈・評論、朋友圈・回覆、朋友圈・路人反應
 lib/mood-tracker.ts  他的生活・心情判斷
+lib/note-peek.ts  日記・偷看我的手記
 lib/notewall-engine.ts  便籤牆・寫便籤、便籤牆・回便籤
 lib/now-moment.ts  他的生活・此刻
 lib/npc-generator.ts  角色・生成配角

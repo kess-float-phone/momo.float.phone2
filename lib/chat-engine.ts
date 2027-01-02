@@ -1253,6 +1253,10 @@ export async function sendLLMRequest(
         signal?: AbortSignal;
         /** 準備好、真的要送出去的那一刻叫一次；在這之前取消就完全不會送 */
         onSend?: () => void;
+        /** 外掛和請求都準備好了、送出前最後再問一次還能不能送：丟錯就不送（不算一次用量）。之後到送出之間不再等任何事 */
+        confirmSend?: () => Promise<void>;
+        /** 只准連線一次：被退回也不換參數重送 */
+        once?: boolean;
     },
 ): Promise<string> {
     const pluginPurpose = options?.appId ?? "chat";
@@ -1293,6 +1297,7 @@ export async function sendLLMRequest(
     console.log("[ChatEngine] Message roles:", request.messagesForLog.map((m, i) => `${i}:${m.role}`).join(" → "));
     console.log("[ChatEngine] Request:", requestDebugInfo);
 
+    await options?.confirmSend?.();
     const llmAbort = new AbortController();
     const llmTimeout = setTimeout(() => llmAbort.abort(), 500_000);
     const detachExternalAbort = attachExternalAbort(llmAbort, options?.signal);
@@ -1301,7 +1306,7 @@ export async function sendLLMRequest(
 
     try {
         options?.onSend?.();
-        const response = await fetchLlmPayload(request, { signal: llmAbort.signal });
+        const response = await fetchLlmPayload(request, { signal: llmAbort.signal, once: options?.once });
 
         if (!response.ok) {
             const errorText = await response.text();

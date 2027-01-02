@@ -419,6 +419,8 @@ const PRIMARY_DATA_MODULES: DataModuleDefinition[] = [
           "ai_phone_diary_entry_timer_settings_v1",
           "ai_phone_diary_entry_font_asset_v1",
           "ai_phone_diary_entry_font_scale_v1",
+          "float_my_notes_v1",
+          "float_my_note_peek_settings_v1",
           "ai_phone_shopping_state_v1",
           "ai_phone_wallet_state_v1",
           "float_unreadable_saves_v1",
@@ -461,6 +463,7 @@ const PRIMARY_DATA_MODULES: DataModuleDefinition[] = [
         prefixes: [
           // 日記最早的那幾段跟日記放一起；舊備份放在「創作與玩法」，匯入時兩邊都認（見 backup.ts）
           "ai_phone_diary_entries_old_",
+          "float_my_note_peek_v1_",
           "music-search-cache:",
           "music-playlist-tracks-",
           "music-playlist-detail-",

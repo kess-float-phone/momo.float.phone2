@@ -11,13 +11,15 @@ import { noteLlmRequest } from "./llm-activity";
 
 export type FetchLlmPayloadOptions = {
     signal?: AbortSignal;
+    /** 只准送這一次：被退回也不換參數重送 */
+    once?: boolean;
 };
 
 export function fetchLlmPayload(
     payload: LlmRequestPayload,
     options: FetchLlmPayloadOptions = {},
 ): Promise<Response> {
-    if (payload.providerKind === "anthropic") {
+    if (payload.providerKind === "anthropic" && !options.once) {
         return sendWithAnthropicSamplingRetry(payload.body, body => sendBody(payload, body, options));
     }
     return sendBody(payload, payload.body, options);
