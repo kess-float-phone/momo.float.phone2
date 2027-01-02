@@ -36,7 +36,7 @@ jobs:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
       - uses: ./.github/actions/setup
-      - run: node scripts/qa/ui/ui-audit.cjs --changed --base "origin/${{ github.base_ref }}" --build
+      - run: node scripts/qa/ui/ui-audit.cjs --changed --base "origin/$GITHUB_BASE_REF" --build
       - id: pack
         run: |
           if [ -f .next-ui/BUILD_ID ]; then
@@ -70,7 +70,7 @@ jobs:
         run: node scripts/qa/ui/self-test.cjs
         env: { NODE_PATH: "${{ runner.temp }}/pw/node_modules" }
       # 該量卻沒拿到打包好的網站會直接失敗，不會當成過
-      - run: node scripts/qa/ui/ui-audit.cjs --changed --base "origin/${{ github.base_ref }}" --shard ${{ matrix.part }}/8 --workers 3 --prebuilt
+      - run: node scripts/qa/ui/ui-audit.cjs --changed --base "origin/$GITHUB_BASE_REF" --shard ${{ matrix.part }}/8 --workers 3 --prebuilt
         env: { NODE_PATH: "${{ runner.temp }}/pw/node_modules" }
       - if: always()
         run: if [ -f output/ui-audit.md ]; then cat output/ui-audit.md >> "$GITHUB_STEP_SUMMARY"; fi

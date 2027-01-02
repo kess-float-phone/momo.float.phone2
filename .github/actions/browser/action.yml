@@ -19,7 +19,15 @@ runs:
     # Chromium 從 CDN 下載幾秒就好，不另外存快取
     - shell: bash
       run: |
-        sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-cjk fonts-noto-core
-        mkdir -p "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw" && npm init -y >/dev/null && npm i --no-audit --no-fund playwright@1 && npx playwright install --with-deps chromium
+        # 一行一件事：用 && 串起來的話，前面失敗不會停，整步會變成成功
+        set -euo pipefail
+        sudo apt-get update -qq
+        sudo apt-get install -y -qq fonts-noto-cjk fonts-noto-core
+        mkdir -p "$RUNNER_TEMP/pw"
+        cd "$RUNNER_TEMP/pw"
+        npm init -y >/dev/null
+        npm i --no-audit --no-fund playwright@1
+        npx playwright install --with-deps chromium
         # 舊版安裝檔清掉；快取打包是一般使用者，讀得到才存得起來
-        sudo apt-get autoclean -qq && find "$HOME/apt-debs" -maxdepth 1 -name '*.deb' -exec sudo chmod a+r {} +
+        sudo apt-get autoclean -qq
+        find "$HOME/apt-debs" -maxdepth 1 -name '*.deb' -exec sudo chmod a+r {} +
