@@ -180,19 +180,19 @@ export async function updatePeekSettings(change: { enabled?: boolean; delayMinut
 
 /**
  * 改一格偷看紀錄：同一筆交易裡讀最新的手記、設定和這一格，再決定要存什麼。
- * change 回 undefined 不動，回 null 拿掉這一格。回傳 change 之後這一格的樣子。
+ * change 回 undefined 不動，回 null 拿掉這一格。只有這次真的存了才回傳存進去的那份，不動、拿掉都回 null：
+ * 呼叫的人看這個就知道有沒有輪到自己，禁止拿時間猜（同一毫秒會猜錯）。
  */
 export async function changePeekRecord(noteId: string, characterId: string, change: (now: PeekState & { /** 刪掉的也找得到（看 deletedAt） */ note: MyNote | undefined; record: PeekRecord | null; /** 有這一格，讀不懂也算 */ taken: boolean }) => PeekRecord | null | undefined): Promise<PeekRecord | null> {
   const key = peekRecordKey(noteId, characterId);
-  const { record, touched } = await kvTransaction(async tx => {
-    const state = await readState(tx), raw = await tx.get(key), record = parseRecord(raw);
-    const next = change({ ...state, note: state.notes.find(note => note.id === noteId), record, taken: raw !== null });
-    if (next === undefined) return { record, touched: false };
-    tx.set(key, next && JSON.stringify(next));
-    return { record: next, touched: true };
+  const next = await kvTransaction(async tx => {
+    const state = await readState(tx), raw = await tx.get(key);
+    const next = change({ ...state, note: state.notes.find(note => note.id === noteId), record: parseRecord(raw), taken: raw !== null });
+    if (next !== undefined) tx.set(key, next && JSON.stringify(next));
+    return next;
   });
-  if (touched) changed();
-  return record;
+  if (next !== undefined) changed();
+  return next ?? null;
 }
 
 /** 手記刪掉了：這一格只留「用過了」和記憶清了沒 */

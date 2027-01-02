@@ -119,12 +119,15 @@ test("3 等回覆時只改了字（還勾著）、記憶晚點才補寫：記的
   assert.equal(sent.length, 1);
 });
 
-test("3 記憶還沒補寫就取消勾選：不再寫進去", async () => {
+// 機器快的時候兩次補寫會落在同一毫秒：認是不是自己不能靠時間，所以時鐘停住也要對
+for (const clock of ["照常走", "停在同一毫秒"]) test(`3 記憶還沒補寫就取消勾選：不再寫進去（時鐘${clock}）`, async t => {
   const { a } = await pair();
   await enable([a]);
   await write(300);
+  if (clock !== "照常走") t.mock.timers.enable({ apis: ["Date"], now: Date.now() });
   idbFaults.op = kind => { if (kind === "put") throw new DOMException("滿了", "QuotaExceededError"); };
   await runNotePeekCheck();
+  assert.deepEqual(loadPeekRecords().map(record => [record.state, Boolean(record.memory), Boolean(record.memoryAt)]), [["done", true, true]], "試過一次、還沒寫進去");
   idbFaults.op = undefined;
   await updatePeekSettings({ character: { id: a, on: false } });
   await runNotePeekCheck();

@@ -78,11 +78,10 @@ const memoryText = (note: MyNote, characterName: string, userName: string, thoug
 
 /** 把寫好的那條放進他的記憶：只記在看的那一位名下，有別人在的場合整條不帶（見 isFromMyNote） */
 async function remember({ noteId, characterId }: PeekRecord): Promise<void> {
-  const startedAt = new Date().toISOString();
-  // 先留下「開始寫了」：寫到一半手記被刪掉、或這一頁關掉，之後才知道有一條要清
+  // 先留下「開始寫了」：寫到一半手記被刪掉、或這一頁關掉，之後才知道有一條要清。沒留成（取消勾選、刪掉、別頁寫好了）就不寫
   const record = await changePeekRecord(noteId, characterId, now => now.record?.state === "done" && now.record.memory && readable(now.note, now.settings, characterId)
-    ? { ...now.record, memoryAt: startedAt } : undefined);
-  if (record?.state !== "done" || !record.memory || record.memoryAt !== startedAt) return;
+    ? { ...now.record, memoryAt: new Date().toISOString() } : undefined);
+  if (!record?.memory) return;
   const saved = await saveMemoryEntry({
     id: memoryId(noteId, characterId),
     characterId,
