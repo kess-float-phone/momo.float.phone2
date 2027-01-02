@@ -9,7 +9,7 @@
 //   按鈕大小、返回鍵、彈窗  大小和留白只寫在 tokens.css 和 components.css，頁面不能再改。
 //   粗細  系統介面的字重跟著使用者調的 --float-weight，不能自己寫數字。
 //   重做元件  開關用 <Toggle>，有開關的一列用 <SettingRow>，不能自己再做一個。
-//   折早  text-wrap: pretty 在 iPhone（WebKit）會整段重新分行，中文每一行都提早換行、右邊空一大截（2027-01-02 更新了什麼彈窗）。
+//   折早  text-wrap（含多值）或 text-wrap-style 的 pretty 在 iPhone（WebKit）會整段重新分行，中文每一行都提早換行、右邊空一大截（2027-01-02 更新了什麼彈窗）。
 //   擠排  有開關的那一列：連開關最多三顆，多的收進「⋯」；刪除不跟開關擺在一起（2027-01-01 世界書分組那排）。
 //
 //   node scripts/qa/ui-rules.cjs            印出每條還剩幾處
@@ -68,7 +68,7 @@ const swallowed = ({ body }) => {
   const names = body.split(";").map(part => part.split(":")[0].trim()), last = names.lastIndexOf("transform");
   return last >= 0 && ["translate", "scale", "rotate"].some(name => names.includes(name) && names.lastIndexOf(name) < last);
 };
-const wrapsEarly = ({ body }) => value(body, "text-wrap")?.startsWith("pretty") ?? false;
+const wrapsEarly = ({ body }) => ["text-wrap", "text-wrap-style"].some(name => /(?:^|\s)pretty(?![\w-])/.test(value(body, name) ?? ""));
 const ownGlass = ({ body }) => { const v = value(body, "backdrop-filter"); return Boolean(v) && !/^(?:none|var\(--[\w-]+(?:\s*,.*)?\))(?:\s*!important)?$/s.test(v); };
 
 /** 開關的同一層裡還有哪些按鈕。整列可按的那顆（flex-1）和文字按鈕不算 */

@@ -148,7 +148,10 @@ test("translate／scale 寫在 transform 前面會被打包刪掉：抓到；放
 test("text-wrap: pretty 會讓 iPhone 的中文每行提早換行，擋下", () => {
   assert.equal(rules.scanText(".a { line-height: 1.6; text-wrap: pretty; }").折早.length, 1);
   assert.equal(rules.scanText(".p { & li { text-wrap: pretty } }").折早.length, 1);
+  assert.equal(rules.scanText(".a { text-wrap: wrap pretty; }").折早.length, 1);
+  assert.equal(rules.scanText(".a { text-wrap-style: pretty; }").折早.length, 1);
   assert.equal(rules.scanText(".a { text-wrap: balance; }").折早.length, 0);
+  assert.equal(rules.scanText(".a { text-wrap: wrap balance; text-wrap-style: stable; }").折早.length, 0);
 });
 
 test("設定頁標題下面：停在最上面淡出帶 19px，捲起來拉長到 36px，不墊底板", () => {
@@ -157,5 +160,10 @@ test("設定頁標題下面：停在最上面淡出帶 19px，捲起來拉長到
   assert.match(css, /@keyframes hg-head-fade \{ to \{ --hg-fade: 36px; \} \}/);
   const body = /\.page-shell > \.page-body:not\(:has\([^{]+\{([^}]*)\}/.exec(css)![1];
   assert.match(body, /mask-image: linear-gradient\(transparent var\(--hg-top\)[^;]*#000 calc\(var\(--hg-top\) \+ var\(--hg-fade\)\)\)/);
-  assert.match(body, /animation-timeline: scroll\(self\);/);
+  assert.doesNotMatch(body, /animation/, "動畫不能寫在 @supports 外面，舊瀏覽器會停在 36px");
+  assert.match(css, /@supports \(animation-timeline: scroll\(\)\) \{[^{}]*\{\s*animation: hg-head-fade linear both;\s*animation-timeline: scroll\(self\);/);
+});
+
+test("每個角色那列的天數欄不受 34% 上限：「天」不會掉到下一行", () => {
+  assert.match(readFileSync("styles/auto-api.css", "utf8"), /\.auto-api-person \.settings-row-status \{ max-width: none; overflow: visible; \}/);
 });

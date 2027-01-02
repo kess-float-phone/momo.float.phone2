@@ -267,9 +267,14 @@ html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:not(:has
   --hg-top: calc(var(--page-header-safe-top, 48px) + var(--page-header-content-height, 42px));
   -webkit-mask-image: linear-gradient(transparent var(--hg-top), rgb(0 0 0 / 30%) calc(var(--hg-top) + var(--hg-fade) * .32), rgb(0 0 0 / 82%) calc(var(--hg-top) + var(--hg-fade) * .68), #000 calc(var(--hg-top) + var(--hg-fade)));
   mask-image: linear-gradient(transparent var(--hg-top), rgb(0 0 0 / 30%) calc(var(--hg-top) + var(--hg-fade) * .32), rgb(0 0 0 / 82%) calc(var(--hg-top) + var(--hg-fade) * .68), #000 calc(var(--hg-top) + var(--hg-fade)));
-  animation: hg-head-fade linear both;
-  animation-timeline: scroll(self);
-  animation-range: 0 32px;
+}
+/* 不支援捲動時間軸的瀏覽器不能掛動畫：會一開始就停在 36px。照原本固定 19px */
+@supports (animation-timeline: scroll()) {
+  .phone-shell[data-home-glass] .page-shell > .page-body:not(:has(.modal-overlay, .viewport-log-overlay, .fixed)) {
+    animation: hg-head-fade linear both;
+    animation-timeline: scroll(self);
+    animation-range: 0 32px;
+  }
 }
 /* 彈窗開著時換成後面每一塊各自切在標題列下緣（位置由 lib/home-glass-cut.ts 算），彈窗不會被切到 */
 .phone-shell[data-home-glass] .page-body [data-hg-cut] {

@@ -209,11 +209,13 @@
       if (gaps.some(g => g < -1)) add("重疊", el, `${label} ${px(gaps)}`);
     }
     // 設定清單裡每一列都塞同一顆按鈕：整頁拉長又雜，缺什麼寫在說明裡、後面接字連結
-    for (const group of document.querySelectorAll(".settings-inner .menu-group")) {
-      const same = new Map();
-      for (const b of group.querySelectorAll("button.ui-btn")) { const text = b.innerText.trim(); if (text && inView(b)) same.set(text, [...same.get(text) ?? [], b]); }
-      for (const [text, all] of same) if (new Set(all.map(b => Math.round(rect(b).top))).size >= 3) add("清單裡同一顆按鈕重複", all[0], `「${text}」疊了 ${all.length} 顆`);
+    // 點開的細項（一人一列）兩顆就算；一般清單三顆才算
+    const repeated = new Map();
+    for (const b of document.querySelectorAll(".settings-inner .menu-group button.ui-btn")) {
+      const text = b.innerText.trim(), list = b.closest(".auto-api-detail") ?? b.closest(".menu-group"); if (!text || !inView(b)) continue;
+      const same = repeated.get(list) ?? new Map(); repeated.set(list, same.set(text, [...same.get(text) ?? [], b]));
     }
+    for (const [list, same] of repeated) for (const [text, all] of same) if (new Set(all.map(b => Math.round(rect(b).top))).size >= (list.matches(".auto-api-detail") ? 2 : 3)) add("清單裡同一顆按鈕重複", all[0], `「${text}」疊了 ${all.length} 顆`);
     return [...out, ...rowRules(), ...padRules()];
   };
   // ── 一整列的左右留白、同一行字的高低 ──

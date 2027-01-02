@@ -4260,7 +4260,6 @@ button.quick-action-select-shell > span {
 }
 
 .menu-desc {
-  text-wrap-style: pretty; /* 折行不要只剩一個字；不用 text-wrap，它會把單行加「…」的攤開 */
   font-size: calc(var(--text-hint) * var(--app-text-scale, 1));
   font-weight: var(--float-weight, 400);
   color: var(--c-text);
