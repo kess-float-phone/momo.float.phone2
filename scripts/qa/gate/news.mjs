@@ -38,7 +38,16 @@ const BLANK = /[\s\p{Default_Ignorable_Code_Point}\u2800]+/gu;
 const KEPT = 12, POPUP = 6;
 /** App 畫面上看得到的字：先照 readWhatsNew 的順序（trim、去空行、每行 80 字、取前幾行），才拿掉看不見的字。
  *  順序不能反：六行零寬空白照樣佔掉彈窗的六行，第七行跳不出來 */
-const shown = (entry, max = KEPT) => (Array.isArray(entry?.lines) ? entry.lines : []).filter(line => typeof line === "string" && line.trim() !== "").map(line => line.trim().slice(0, 80)).slice(0, max).map(line => line.replace(BLANK, "")).filter(Boolean);
+const kept = entry => (Array.isArray(entry?.lines) ? entry.lines : []).filter(line => typeof line === "string" && line.trim() !== "").map(line => line.trim().slice(0, 80)).slice(0, KEPT);
+const seen = lines => lines.map(line => line.replace(BLANK, "")).filter(Boolean);
+const shown = (entry, max = KEPT) => seen(kept(entry).slice(0, max));
+/** 彈窗實際跳出來、看得到的字（同 highlights()）：這次新增的幾版共用 POPUP 行，一版一行輪流拿 */
+const popup = added => {
+  const lines = added.map(kept), take = lines.map(() => 0);
+  let left = Math.min(POPUP, lines.flat().length);
+  while (left > 0) lines.forEach((one, i) => { if (left > 0 && take[i] < one.length) { take[i]++; left--; } });
+  return seen(lines.flatMap((one, i) => one.slice(0, take[i])));
+};
 /** 更新內容檔哪裡不合格；合格回空字串。
  *  main 原有的版本要原順序留在最後面，這次多出來的只能排在它們前面（從第 1 版起）。舊版可以沒有日期，新版一定要有。 */
 export function broken(before, after) {
@@ -53,6 +62,7 @@ export function broken(before, after) {
   const count = list.length - old.length;
   if (count < 0 || !old.every((one, i) => list[count + i].version === one?.version)) return "原有的版本被刪掉、改號或換了順序；新版只能加在最上面";
   if (!old.every((one, i) => !shown(one).length || shown(list[count + i]).length)) return "原有版本的內容被清空";
+  if (count && !popup(list.slice(0, count)).length) return "這次新增的版本，跳出來的那幾行沒有看得到的字";
   for (const [i, entry] of list.slice(0, count).entries()) {
     const at = `第 ${i + 1} 版`;
     if (entry.date === undefined) return `${at}是新的版本，要寫日期`;
@@ -61,12 +71,12 @@ export function broken(before, after) {
   }
   return "";
 }
-/** 第 1 版要是這次多出來的，而且至少有一行不是照抄舊的（只多空白也算照抄） */
+/** 要有這次多出來的版本，而且彈窗裡至少有一行不是照抄舊的（只多空白也算照抄） */
 export function wrote(before, after) {
   if (broken(before, after)) return false;
   const old = entries(before) ?? [], list = entries(after);
   const said = new Set(old.flatMap(one => shown(one)));
-  return list.length > old.length && shown(list[0], POPUP).some(line => !said.has(line));
+  return list.length > old.length && popup(list.slice(0, list.length - old.length)).some(line => !said.has(line));
 }
 /** PR 說明的正文那幾行。只讀認得的 Markdown 結構：段落、標題、清單裡的一般字、粗體、斜體、連結。
  *  其他（圖片替代文字、刪除線、程式碼、引用、HTML）一律不讀；句子中間的留一個記號，免得前後接成別的意思 */

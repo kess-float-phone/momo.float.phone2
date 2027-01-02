@@ -503,3 +503,16 @@ test("更新內容：擋下時列檔名，不能公開的檔名換掉，畫面�
   }
   assert.ok(!out.stderr.includes(secret));
 });
+
+const twoNew = lines => news([{ version: "2027.01.03.2", date: "2027-01-03", lines: lines("甲") }, { version: "2027.01.03.1", date: "2027-01-03", lines: lines("乙") }, ...OLD_NEWS]);
+const runTwo = lines => verdictNews({ files: [{ path: "components/a.tsx", before: "const a = 1;", after: "const a = 2;" }], before: news(OLD_NEWS), after: twoNew(lines), readBody: async () => "" }).then(result => result.ok);
+
+test("更新內容：一次加兩版共用彈窗六行，第四行才寫的跳不出來，擋", async () => {
+  const app = fs.readFileSync(path.join(ROOT, "lib/whats-new.ts"), "utf8");
+  assert.ok(app.includes("while (left > 0) entries.forEach((entry, i) => { if (left > 0 && take[i] < entry.lines.length) { take[i]++; left--; } });"), "App 改了挑重點的方式，這裡要跟著改");
+  assert.equal(await runTwo(name => ["\u200b", "\u200b", "\u200b", `${name}的新字`]), false);
+});
+
+test("更新內容：一次加兩版，第三行的新字進得了彈窗，過", async () => {
+  assert.equal(await runTwo(name => ["\u200b", "\u200b", `${name}的新字`]), true);
+});
