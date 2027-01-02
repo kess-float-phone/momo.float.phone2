@@ -41,7 +41,7 @@ function pair(rule: RegExp, hint: RegExp, file: string, bad: string[], good: str
 
 test("開資料庫要走共用函式", () => {
     pair(/另外開一個資料庫/, /lib\/idb-open\.ts/, "components/x/db.ts",
-        ['const r = indexedDB.open("a", 1);', 'const r = window.indexedDB?.open("a");'],
+        ['const r = indexedDB.open("a", 1);', 'const r = window.indexedDB?.open("a");', 'const r = indexedDB?.open ("db");', 'const r = indexedDB.open\n("db");'],
         ['import { openIndexedDbAtLeast } from "@/lib/idb-open";\nopenIndexedDbAtLeast("a", 1, up);', '// indexedDB.open("a")'],
         "lib/idb-open.ts");
 });
@@ -53,11 +53,22 @@ test("伺服器端的 Supabase 標頭要走共用層", () => {
             "const h = { apikey: key,\n  Authorization: `Bearer ${key}` };",
             'const h = { "Authorization": `Bearer ${key}`, "apikey": key };',
             'headers.set("apikey", key);',
+            'const h = { apikey: key, "Content-Type": "application/json", authorization: `Bearer ${key}` };',
+            'const h = { AUTHORIZATION: token, accept: "*/*", ApiKey: key };',
+            'const h = new Headers(); h.append("ApiKey", key);',
+            'function f(h: Headers) { h.set("apikey", key); }',
+            'init.headers["apikey"] = key;',
+            'const h = new Headers([["apikey", key]]);',
         ],
         [
             'import { supabaseRestFetch } from "@/lib/server/supabase-rest";\nsupabaseRestFetch("t?select=id");',
             'const h = { Authorization: `Bearer ${config.apiKey}` };',
             'const q = { apikey: publicKey };',
+            'const params = new URLSearchParams(); params.set("apikey", token);',
+            'url.searchParams.set("apikey", token);',
+            'new URLSearchParams(query).append("apikey", token);',
+            'const form = new FormData(); form.set("apikey", token);',
+            'const k = headers.get("apikey");',
         ],
         "lib/server/supabase-rest.ts");
     // 瀏覽器端用使用者自己金鑰的不歸這條
@@ -66,8 +77,10 @@ test("伺服器端的 Supabase 標頭要走共用層", () => {
 
 test("伺服器端的 Supabase 環境變數只有共用層讀", () => {
     pair(/Supabase 的環境變數/, /getSupabaseServerConfig/, "lib/server/x.ts",
-        ["const u = process.env.SUPABASE_URL;", "const k = process.env.SUPABASE_SERVICE_ROLE_KEY;", 'const u = process.env["NEXT_PUBLIC_SUPABASE_URL"];'],
-        ['import { getSupabaseServerConfig } from "./supabase-rest";\nconst c = getSupabaseServerConfig();', "const a = process.env.SUPABASE_ANON_KEY;", "const m = process.env.MIXOLOGY_SUPABASE_URL;"],
+        ["const u = process.env.SUPABASE_URL;", "const k = process.env.SUPABASE_SERVICE_ROLE_KEY;", 'const u = process.env["NEXT_PUBLIC_SUPABASE_URL"];',
+            "const { SUPABASE_URL } = process.env;", "const { SUPABASE_SECRET_KEY: key = \"\" } = process.env;", "const env = process.env; use(env.SUPABASE_URL);"],
+        ['import { getSupabaseServerConfig } from "./supabase-rest";\nconst c = getSupabaseServerConfig();', "const a = process.env.SUPABASE_ANON_KEY;", "const m = process.env.MIXOLOGY_SUPABASE_URL;",
+            'const p = process.env["SUPABASE_URL-preview"];', "const q = process.env.SUPABASE_URL_PREVIEW;", "const { SUPABASE_ANON_KEY } = process.env;", "const { SUPABASE_URL } = testConfig;"],
         "lib/server/supabase-rest.ts");
 });
 
@@ -77,19 +90,26 @@ test("原生 Anthropic 的判斷只有一份", () => {
             'if (config.provider === "Anthropic" && !config.baseUrl) go();',
             "const native = provider == 'Anthropic' && !baseUrl;",
             'const native = !config.baseUrl?.trim() && config.provider === "Anthropic";',
+            'const native = config.provider === "Anthropic" && (!config.baseUrl);',
+            'const native = (config.provider === "Anthropic") && !(config.baseUrl);',
+            'const native = ready && "Anthropic" === provider && !baseUrl;',
         ],
         [
             'import { isNativeAnthropicApi } from "@/lib/api-helpers";\nif (isNativeAnthropicApi(config)) go();',
             'if (config.provider === "Anthropic") label();',
             'const other = provider !== "Anthropic" && !baseUrl;',
+            'const other = provider === "Anthropic" && !baseUrl.startsWith("https://");',
+            'const other = provider === "Anthropic" || !baseUrl;',
         ],
         "lib/api-helpers.ts");
 });
 
 test("Anthropic 官方端點的標頭只有一份", () => {
     pair(/Anthropic 官方端點的標頭/, /buildRequestHeaders/, "lib/new-engine.ts",
-        ['headers["anthropic-dangerous-direct-browser-access"] = "true";', 'const h = { "anthropic-version": "2023-06-01" };'],
-        ['import { buildRequestHeaders } from "./api-helpers";\nconst h = buildRequestHeaders(config, url);'],
+        ['headers["anthropic-dangerous-direct-browser-access"] = "true";', 'const h = { "anthropic-version": "2023-06-01" };',
+            'headers.set("Anthropic-Version", version);', 'h.append("anthropic-version", version);', 'const h = { "Anthropic-Version": version };', 'extra["ANTHROPIC-VERSION"] = version;'],
+        ['import { buildRequestHeaders } from "./api-helpers";\nconst h = buildRequestHeaders(config, url);',
+            'const v = buildRequestHeaders(config, url)["anthropic-version"];', 'const v = headers.get("anthropic-version");', 'if (headers["anthropic-version"] === "x") go();', 'params.searchParams.set("anthropic-version", v);'],
         "lib/api-helpers.ts");
 });
 
