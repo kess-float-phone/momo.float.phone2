@@ -2810,7 +2810,7 @@
 :is(.diary-app, .note-wall-app) .modal-dialog .ui-icon-circle { margin-block: -9px -5px; background: none; color: var(--dy-key); } /* 沒有圓底：看不到的那一圈不佔留白 */
 :is(.diary-app, .note-wall-app) .diary-photo-backdrop, .diary-reader ~ .nw-modal-backdrop { z-index: 82; }
 /* 不透的底＋細亮邊；裡面的顏色整組換成面板上的 */
-:is(.diary-app, .note-wall-app) :is(.diary-sheet, .diary-font-panel, .diary-entry-settings, .nw-delete-confirm, .diary-photo-menu, .modal-dialog, .nw-composer, .nw-timer-panel, .nw-detail) {
+:is(.diary-app, .note-wall-app) :is(.diary-sheet, .diary-font-panel, .diary-entry-settings, .nw-delete-confirm, .diary-photo-menu, .modal-dialog, .modal-sheet, .header-action-menu, .nw-composer, .nw-timer-panel, .nw-detail) {
   --dy-ink: var(--dy-glass-ink);
   --dy-soft: var(--dy-glass-soft);
   --dy-key: var(--dy-glass-key);
@@ -2826,7 +2826,7 @@
   color: var(--dy-ink);
   font-family: var(--dy-serif-ink);
 }
-:where([data-float-theme="dark"][data-float-dark]) :is(.diary-app, .note-wall-app) :is(.diary-sheet, .diary-font-panel, .diary-entry-settings, .nw-delete-confirm, .diary-photo-menu, .modal-dialog, .nw-composer, .nw-timer-panel, .nw-detail) { --dy-serif-ink: var(--float-art-serif); color-scheme: dark; }
+:where([data-float-theme="dark"][data-float-dark]) :is(.diary-app, .note-wall-app) :is(.diary-sheet, .diary-font-panel, .diary-entry-settings, .nw-delete-confirm, .diary-photo-menu, .modal-dialog, .modal-sheet, .header-action-menu, .nw-composer, .nw-timer-panel, .nw-detail) { --dy-serif-ink: var(--float-art-serif); color-scheme: dark; }
 .diary-sheet { border-width: 1px 0 0 !important; }
 .diary-app :is(.diary-font-panel, .diary-entry-settings) { width: min(342px, 100%); max-height: min(100%, 620px); overflow: auto; padding: 18px 20px 20px; border-radius: 16px; }
 .diary-app .diary-sheet-backdrop { align-items: flex-end; padding: 0; }

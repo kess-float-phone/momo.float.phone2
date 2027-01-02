@@ -3,7 +3,6 @@
   "components/diary/my-notes.tsx｜PageShell｜我的手記": "diary/我的手記",
   "components/diary/my-notes.tsx｜dialog｜讀我的手記": "diary/我的手記/讀手記：薄荷",
   "components/diary/my-notes.tsx｜PageShell｜我的手記（第 2 個）": "diary/我的手記/讀手記：薄荷",
-  "components/diary/my-notes.tsx｜RowMenu｜編輯／刪除": "diary/我的手記/讀手記：薄荷/這篇手記 的選單",
   "components/diary/my-notes.tsx｜dialog｜編輯手記／寫手記": "diary/我的手記/寫一篇",
   "components/diary/my-notes.tsx｜PageShell｜編輯手記／寫手記": "diary/我的手記/寫一篇",
   "components/diary/my-notes.tsx｜PeekSettingsSheet｜沒有固定標題": "diary/我的手記/偷看手記設定",

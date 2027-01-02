@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Eye, Pencil, Trash2, WandSparkles } from "lucide-react";
+import { Clock3, Eye, MoreHorizontal, Pencil, Trash2, WandSparkles } from "lucide-react";
 
 import { ArtBackdrop } from "@/components/ui/art-backdrop";
 import { AutoResizingTextarea } from "@/components/ui/auto-resizing-textarea";
@@ -9,7 +9,6 @@ import { BottomSheet, ConfirmDialog } from "@/components/ui/modal";
 import { NoOneHere } from "@/components/ui/no-one-here";
 import { PageShell } from "@/components/ui/page-shell";
 import { HeaderAction } from "@/components/ui/header-action";
-import { RowMenu } from "@/components/ui/row-menu";
 import { SettingRow } from "@/components/ui/setting-row";
 import { orderCharacters } from "@/lib/character-view";
 import { loadCharacters } from "@/lib/character-storage";
@@ -60,7 +59,8 @@ export function MyNotes({ onBack, onNotice, extraApis }: { onBack: () => void; o
   };
 
   return (
-    <section className="note-wall-app diary-entry-app">
+    <section className="diary-app diary-entry-app" data-view="list">
+      <ArtBackdrop src={SKY} darkSrc={SKY_DARK} tone="#a3bbe4" />
       <PageShell
         title="我的手記"
         onBack={onBack}
@@ -96,9 +96,9 @@ export function MyNotes({ onBack, onNotice, extraApis }: { onBack: () => void; o
           <PageShell
             title="我的手記"
             onBack={() => setOpenId(null)}
-            rightAction={<RowMenu title="這篇手記" items={[
-              { label: "編輯", icon: Pencil, run: () => setDraft({ id: open.id, title: open.title, body: open.body }) },
-              { label: "刪除", icon: Trash2, run: () => setDeleting(open) },
+            rightAction={<HeaderAction label="這篇手記 的選單" icon={MoreHorizontal} items={[
+              { label: "編輯", icon: Pencil, onSelect: () => setDraft({ id: open.id, title: open.title, body: open.body }) },
+              { label: "刪除", icon: Trash2, onSelect: () => setDeleting(open) },
             ]} />}
           >
             <article className="diary-leaf" data-hand="">
@@ -186,15 +186,16 @@ function PeekSettingsSheet({ onClose, extraApis }: { onClose: () => void; extraA
           {characters.map(character => (
             <SettingRow key={character.id} label={character.name} checked={picked.includes(character.id)} onChange={on => toggle(character.id, on)} />
           ))}
-          {characters.length === 0 ? <p className="diary-list-caption"><NoOneHere hidden={false}>還沒有角色，先到「角色」建一個。</NoOneHere></p> : null}
+          {characters.length === 0 ? <p><NoOneHere hidden={false}>還沒有角色，先到「角色」建一個。</NoOneHere></p> : null}
         </div>
-        <p className="diary-list-caption">只看打開、勾選之後寫的手記。「全部暫停」時不看。</p>
+        <p>只看打開、勾選之後寫的手記。「全部暫停」時不看。</p>
       </BottomSheet>
       {pending ? (
         <ConfirmDialog
           title={pending.enabled ? "開啟偷看手記？" : "讓這位也看？"}
           message={`之後每寫一篇，${count} 位角色各呼叫模型 1 次。${extraApis()}現在不會馬上呼叫，寫失敗不會自動重試。`}
-          icon={Eye}
+          icon={Clock3}
+          dialogClassName="diary-mist-dialog"
           confirmLabel="確認開啟"
           onConfirm={() => { apply(pending); setPending(null); }}
           onCancel={() => setPending(null)}
