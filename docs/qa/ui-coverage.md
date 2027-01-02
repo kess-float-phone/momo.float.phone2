@@ -103,7 +103,7 @@
 - iOS現實橋：走 9 個畫面，頁面和彈窗 0/2
   - 沒看過：取消／刪除（reality-bridge-app.tsx）
   - 沒看過：沒有複製成功（reality-bridge-app.tsx）
-- 設定：走 94 個畫面，頁面和彈窗 86/126
+- 設定：走 95 個畫面，頁面和彈窗 86/126
   - 沒看過：模型與 API（phone-settings-app.tsx）
   - 沒看過：退出登入（phone-settings-app.tsx）
   - 沒看過：選取臉部鎖定區域（image-generation-settings.tsx）

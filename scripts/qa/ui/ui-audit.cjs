@@ -82,7 +82,7 @@ async function work(jobs, base, file) {
   const parent = process.ppid; setInterval(() => { if (process.ppid !== parent) process.exit(1); }, 2000).unref();
   let page, cdp, set, app, shape = [390, "light"];
   const size = width => cdp.send("Emulation.setDeviceMetricsOverride", { width, height: HEIGHT, deviceScaleFactor: SCALE, mobile: true, screenWidth: width, screenHeight: HEIGHT });
-  const notices = async () => { for (let i = 0; i < 4; i++) { if (!await page.evaluate(() => { const b = [...document.querySelectorAll("button")].find(x => /^(我知道了|知道了|稍後|永不顯示)$/.test((x.innerText || "").trim()) && window.__ui.inView(x)); b?.click(); return Boolean(b); })) break; await page.waitForTimeout(250); } };
+  const notices = async () => { for (let i = 0; i < 4; i++) { if (!await page.evaluate(keep => { const b = [...document.querySelectorAll("button")].find(x => /^(我知道了|知道了|稍後|永不顯示)$/.test((x.innerText || "").trim()) && window.__ui.inView(x) && !(keep && x.closest(".modal-overlay")?.innerText.includes(keep))); b?.click(); return Boolean(b); }, set === "news" ? "這次更新了什麼" : "")) break; await page.waitForTimeout(250); } };
   const home = async () => { await page.goto(`${base}/`); await page.waitForSelector(".splash-enter-button", { timeout: 30000 }); await page.waitForTimeout(400); await page.evaluate(() => document.querySelector(".splash-enter-button")?.click()); await page.waitForTimeout(900); await notices(); };
   async function start(next) {
     await page?.context().close();
@@ -100,7 +100,7 @@ async function work(jobs, base, file) {
     page = await context.newPage(); page.on("dialog", d => d.dismiss().catch(() => {})); cdp = await context.newCDPSession(page);
     await page.goto(`${base}/qa-preview?set=${next}`); await page.waitForFunction(() => document.querySelector("#seed")?.textContent.startsWith("done"), null, { timeout: 120000 });
     const broken = (await page.textContent("#seed")).slice(5).trim(); if (broken) throw new Error(`假資料沒放好：${broken}`);
-    await page.waitForTimeout(1200); await home(); await page.waitForTimeout(1200); await notices(); set = next; app = undefined;
+    set = next; await page.waitForTimeout(1200); await home(); await page.waitForTimeout(1200); await notices(); app = undefined;
   }
   /** tap：操作驗收用真的觸控走過去；量畫面只是要到那一頁，直接按就好 */
   /** 手指按著不放（桌面進編輯那種靠計時的）；「長按」是右鍵選單那種 */

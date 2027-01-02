@@ -48,8 +48,8 @@ const APPS = {
   resources: { entry: "components/phone-resources-app.tsx", css: ["memory-rooms", "memory-settings"], paths: ["", "記憶庫", "記憶庫/更多", "記憶庫/更多/自動整理", "記憶庫/更多/記憶用的 API", "記憶庫/更多/哪些內容會記住", "漫卷資源", "漫卷資源/立繪", "漫卷資源/加入咖啡廳", "記憶庫/去設定", "阿晴/核心/清除核心記憶", "阿晴/核心/刪除這條記憶", "阿晴/常駐認知/刪除", "記憶庫/以前的角色", "阿晴/更多/現在整理/重建", "阿晴/更多/整理舊記憶/評分", "阿晴/更多/整理舊記憶/拆盒", "阿晴/更多/整理舊記憶/復原", "阿晴/更多/整理舊記憶/貼上/移除", "阿晴/核心", "阿晴/常駐認知", "阿晴/共享事件", "阿晴/長期/近況", "阿晴/核心/多選/使用中/刪除", "阿晴/更多", "阿晴/更多/現在整理", "阿晴/更多/整理舊記憶", "阿晴/更多/自動整理", "阿晴/更多/記憶個性", "阿晴/更多/提示詞和截斷量/核心記憶提示詞", "阿晴/常駐認知/編輯價值觀"] },
 };
 /** 空資料、大量資料時看哪些：剛打開的那一頁最容易壞 */
-const SETS = { empty: [""], many: [""], floats: [] }; // floats：懸浮小球全開，只在桌面量（別頁開著會蓋住要量的東西）
-const EXTRA = { floats: { home: ["", "開啟快捷操作"] }, many: { music: ["刪除《雨》"], settings: ["記憶測驗", "角色顯示", "API 套用規則/為角色單獨設定"], letters: ["信箱", "寫一封信"], strategy: ["更多/所有的局", "更多/開新的一局"], xiaohongshu: ["我的", "訊息"], realworld: ["我們在哪裡"], story: ["自己開一個"] } };
+const SETS = { empty: [""], many: [""], floats: [], news: [] }; // floats：懸浮小球全開，只在桌面量（別頁開著會蓋住要量的東西）。news：留著「這次更新了什麼」不關
+const EXTRA = { news: { home: [""] }, floats: { home: ["", "開啟快捷操作"] }, many: { music: ["刪除《雨》"], settings: ["記憶測驗", "角色顯示", "API 套用規則/為角色單獨設定"], letters: ["信箱", "寫一封信"], strategy: ["更多/所有的局", "更多/開新的一局"], xiaohongshu: ["我的", "訊息"], realworld: ["我們在哪裡"], story: ["自己開一個"] } };
 /** 負責人指定不改的地方：量到只列出來，不算失敗 */
 const KEEP_OUT = [/chat-input|composer-input|voice-bubble|call-screen|keyboard/, /chat-theater-mode/ /* 輸入列裡的番外模式那一條 */, /chat-bottom-glass-bar/ /* 底部霧面 */, /\bdw-/];
 /** 系統介面：同一種東西要長得一樣（跟 lib/home-glass.ts 的 SYSTEM_GLASS_APPS 一致，日曆有自己的版面不比） */

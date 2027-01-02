@@ -84,6 +84,7 @@
   "components/chat/wallet-panel.tsx｜ConfirmDialog｜刪除這張銀行卡？": "chat/主頁/實際餘額/刪除",
   "components/real-world/self-profile-cards.tsx｜ConfirmDialog｜刪除這條語氣範本？": "chat/阿晴/更多/作息/刪除",
   "components/settings/aux-api-picker-dialog.tsx｜dialog｜選擇": "settings/API 套用規則/生圖 API",
+  "components/settings/crash-notes-sheet.tsx｜BottomSheet｜上次當掉前停在哪": "settings/關於與宣告/上次當掉前停在哪",
   "components/settings/proactive-log-sheet.tsx｜BottomSheet｜最近的主動訊息": "settings/主動功能/最近的主動訊息",
   "components/chat/chat-message-list.tsx｜PageShell｜搜尋聊天／搜尋聊天…／聊天": "chat/阿晴/更多/設定頭像 我的頭像與對方頭像",
   "components/chat/chat-message-list.tsx｜PageShell｜新增好友": "chat/聯絡人",
@@ -123,6 +124,7 @@
   "components/chat/chat-settings-panel.tsx｜PageShell｜查詢聊天記錄": "chat/三人群/更多/查詢聊天記錄",
   "components/chat/chat-settings-panel.tsx｜dialog｜設定頭像": "chat/阿晴/更多/設定頭像 我的頭像與對方頭像",
   "components/chat/chat-settings-panel.tsx｜dialog｜自訂狀態列": "chat/阿晴/更多/自訂狀態列",
+  "components/chat/chat-settings-panel.tsx｜RowMenu｜匯入狀態列／匯出狀態列": "chat/阿晴/更多/自訂狀態列/狀態列 的選單",
   "components/chat/transfer-target-modal.tsx｜RoomSheet｜選擇收款人／取消": "chat/阿晴/更多/刪除好友",
   "components/chat/gift-picker-modal.tsx｜RoomSheet｜送出禮物／來自已到貨購物訂單": "chat/阿晴/更多功能/禮物",
   "components/chat/watch-together-view.tsx｜dialog｜一起看": "chat/阿晴/更多功能/一起看",
@@ -345,11 +347,10 @@
   "components/memory/rescore-row.tsx｜ConfirmDialog｜重新評分舊記憶？": "resources/阿晴/更多/整理舊記憶/評分",
   "components/memory/embedding-api-row.tsx｜AuxApiPickerDialog｜向量 API": "resources/記憶庫/去設定",
   "components/desktop-shell.tsx｜ConfirmDialog｜移除這個元件？": "home/按住 設定/刪除元件",
+  "components/whats-new-notice.tsx｜ContentDialog｜這次更新了什麼": "home/news",
   "components/dwelling/dwelling-app.tsx｜dialog｜關閉": "home/floats/開啟快捷操作",
   "components/mascot/mascot-float.tsx｜dialog｜校準九宮格氣泡／關閉": "home/floats/開啟快捷操作",
-  "components/quick-action-float.tsx｜dialog｜快捷操作": "home/floats/開啟快捷操作",
-  "components/settings/crash-notes-sheet.tsx｜BottomSheet｜上次當掉前停在哪": "settings/關於與宣告/上次當掉前停在哪",
-  "components/chat/chat-settings-panel.tsx｜RowMenu｜匯入狀態列／匯出狀態列": "chat/阿晴/更多/自訂狀態列/狀態列 的選單"
+  "components/quick-action-float.tsx｜dialog｜快捷操作": "home/floats/開啟快捷操作"
  },
  "missing": [
   "components/phone-settings-app.tsx｜PageShell｜模型與 API",
