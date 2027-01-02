@@ -135,8 +135,7 @@ test("重要經歷的備份還原：空的手機接得回來，合併和雲端�
         assert.deepEqual(marks(), ["mine"], `${mode}：備份是空的`);
     }
     assert.deepEqual(JSON.parse(keepLocalExtras(DAY_MEMORY_MILESTONES_KEY, mark("mine"), backup)).map((item: { id: string }) => item.id).sort(), ["both", "mine", "theirs"]);
-    // 早先的純字串照讀
-    kvSet(DAY_MEMORY_MILESTONES_KEY, '["old"]');
-    setMilestone("new", true);
-    assert.deepEqual(marks(), ["new", "old"]);
+    // 只認 { id }：其他形狀的項目略過
+    kvSet(DAY_MEMORY_MILESTONES_KEY, '["bare",null,{"id":1},{"id":"kept"}]');
+    assert.deepEqual(marks(), ["kept"]);
 });

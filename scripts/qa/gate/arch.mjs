@@ -6,7 +6,7 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { testsNamed, uncomment, weakenings } from "./code.mjs";
+import { imports, testsNamed, uncomment, weakenings } from "./code.mjs";
 import { mask } from "./privacy.mjs";
 import { git } from "./review.mjs";
 
@@ -16,9 +16,16 @@ const MEMORY_INSIDE = /^lib\/(?:memory-(?:access|storage|service|boxes|box-runne
 const MEMORY_PAGES = { "components/memory/memory-bank-page.tsx": 6, "components/memory/memory-cognition-panel.tsx": 7, "components/memory/memory-import-row.tsx": 2, "components/memory/memory-usage-sheet.tsx": 3, "components/memory/rescore-row.tsx": 2, "components/memory/unbox-row.tsx": 2 };
 /** 整份內容只有他和她看得到的功能，和自己會判斷有沒有別人的（傳變數進去）：檔案 → 最多幾處 */
 const ONLY_TWO = { "lib/app-character-context.ts": 2, "lib/black-market-scene-engine.ts": 2, "lib/calendar-engine.ts": 2, "lib/chat-engine.ts": 3, "lib/checkphone-engine.ts": 4, "lib/cocreate-engine.ts": 4, "lib/custom-app-host-api.ts": 1, "lib/day-memories.ts": 1, "lib/diary-entry-engine.ts": 2, "lib/dream-theatre.ts": 2, "lib/dwelling-engine.ts": 2, "lib/float-invites.ts": 1, "lib/game-engine.ts": 1, "lib/map-rpg-engine.ts": 1, "lib/mood-tracker.ts": 1, "lib/reading-engine.ts": 1, "lib/story-engine.ts": 1, "lib/strategy-book.ts": 2, "lib/vn-engine.ts": 2, "lib/weixin-cloud-sync.ts": 3 };
+/** 匯入的是倉庫裡哪一個檔（相對根目錄、不含副檔名和 /index）；套件回 undefined */
+function target(file, spec) {
+  const joined = spec.startsWith("@/") ? path.posix.normalize(spec.slice(2)) : /^\.\.?(?:\/|$)/.test(spec) ? path.posix.join(path.posix.dirname(file), spec) : undefined;
+  return joined?.replace(/\.(?:[cm]?[jt]sx?)$/, "").replace(/\/index$/, "");
+}
+/** 匯入了某個模組的行號：照解析後的路徑認，怎麼寫相對路徑都一樣 */
+const importing = module => (file, text) => text.includes(path.posix.basename(module)) ? imports(file, text).filter(one => target(file, one.path) === module).map(one => one.line) : [];
 /**
  * only：只看哪裡；not：共用的那一份自己。
- * always：不跟 main 比，現在有就擋；allow：檔案 → 最多幾處（含 import 那一行），多一處也擋
+ * find：不用 re，自己回行號；always：不跟 main 比，現在有就擋；allow：檔案 → 最多幾處（含 import 那一行），多一處也擋
  */
 export const RULES = [
   { name: "另外開一個資料庫", block: true, use: "存設定和小資料用 lib/kv-db.ts；要開新資料庫先走 lib/idb-open.ts，並登記進備份", re: /\bindexedDB\.open\(|\bnew Dexie\(|\bextends Dexie\b/g, not: /^lib\/(?:kv-db|idb-open)\.ts$/ },
@@ -35,7 +42,7 @@ export const RULES = [
   { name: "拿到沒過濾的想起記憶自己叫", block: true, always: true, use: "參數收到的 recall 要交給 memoriesFor(有沒有別人看得到, recall)，禁止自己呼叫", re: /\b(\w+)\??:\s*(?:RecallMemories|typeof\s+recallForPreview)\b(?=[\s\S]*?(?<![.\w])\1\s*(?:\?\.)?\()/g, not: /^lib\/memory-access\.ts$/ },
   { name: "繞過有沒有別人在的判斷", block: true, always: true, use: "用 lib/memory-access.ts 的 memoriesFor(有沒有別人看得到)，不要自己查、自己接過濾", re: /\b(?:retrieve(?:Core)?MemoriesForPrompt|forSharedScene)\b/g, not: /^lib\/(?:memory-(?:access|service|private-scale)|prompt-preview-recall)\.ts$/ },
   { name: "沒有當成有別人在", block: true, always: true, use: "別人也看得到就寫 memoriesFor(true)；確定整份只有他和她看得到，才把檔案加進 arch.mjs 的 ONLY_TWO", re: /\bmemoriesFor\b(?!\s*\(\s*true\s*[,)])(?:(?=\s+as\b)|(?<!\bimport\s*\{[^}]*))/g, not: /^lib\/memory-access\.ts$/, allow: ONLY_TWO },
-  { name: "借用日曆的回憶", block: true, always: true, use: "lib/day-memories.ts 讀得到兩個人私下的記憶，只給 components/calendar/ 用；其他要讀記憶用 memoriesFor", re: /["'`](?:@\/lib\/|(?:\.\.?\/)+lib\/|\.\/(?=day-memories["'`.]))day-memories(?:\.\w+)?["'`]/g, not: /^components\/calendar\// },
+  { name: "借用日曆的回憶", block: true, always: true, use: "lib/day-memories.ts 讀得到兩個人私下的記憶，只給 components/calendar/ 用；其他要讀記憶用 memoriesFor", find: importing("lib/day-memories"), not: /^(?:components\/calendar\/|lib\/day-memories\.ts$)/ },
   { name: "借用只有兩個人的那份記憶", block: true, always: true, use: "loadAppMemories 沒有拿掉私下的，只給時光信用；其他用 memoriesFor", re: /\bloadAppMemories\b/g, not: /^lib\/app-character-context\.ts$/, allow: { "lib/future-letters.ts": 2 } },
 ];
 const isTest = file => /^tests\//.test(file) || /^scripts\/qa\/.*\.test\.\w+$/.test(file);
@@ -47,7 +54,7 @@ const done = new Map(), plain = (file, text) => { const key = `${file}\0${text}`
 /** 規則 → 檔案 → 第幾行 */
 export function scan(files) {
   return Object.fromEntries(RULES.map(rule => [rule.name, Object.fromEntries(Object.entries(files).filter(([file]) => !isTest(file) && (!rule.only || rule.only.test(file)) && !rule.not?.test(file))
-    .map(([file, text]) => { if (text.search(rule.re) < 0) return [file, []]; const code = plain(file, text); return [file, [...code.matchAll(rule.re)].map(m => code.slice(0, m.index).split("\n").length)]; }).filter(([, lines]) => lines.length))]));
+    .map(([file, text]) => { if (rule.find) return [file, rule.find(file, text)]; if (text.search(rule.re) < 0) return [file, []]; const code = plain(file, text); return [file, [...code.matchAll(rule.re)].map(m => code.slice(0, m.index).split("\n").length)]; }).filter(([, lines]) => lines.length))]));
 }
 export function compare(before, now) {
   const old = scan(before), fresh = scan(now), block = [], remind = [], sum = all => Object.values(all).reduce((n, lines) => n + lines.length, 0);

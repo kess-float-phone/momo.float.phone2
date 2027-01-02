@@ -97,10 +97,14 @@ test("日曆的回憶只給日曆畫面用：引擎、路由、別的元件匯�
   for (const [file, text] of [
     ["lib/new-engine.ts", 'import { loadDayMemories } from "./day-memories";'], ["lib/new-engine.ts", 'import { loadDayMemories } from "@/lib/day-memories";'], ["lib/deep/engine.ts", 'const all = await import("../../lib/day-memories");'],
     ["app/api/x/route.ts", 'import * as memories from "../../../lib/day-memories";'], ["components/calendar-app.tsx", 'export { loadDayMemories } from "@/lib/day-memories";'], ["components/story/x.tsx", 'const { loadDayMemories } = require("../../lib/day-memories.ts");'],
+    // 子目錄的相對路徑不會出現 lib 這個字
+    ["lib/data-management/engine.ts", 'import { loadMilestones } from "../day-memories";'], ["lib/other.ts", 'import { loadDayMemories } from "./day-memories";'], ["components/chat/foo.tsx", 'import { loadDayMemories } from "@/lib/day-memories";'],
+    ["lib/a/b/c.ts", 'export * from "../../day-memories.js";'], ["components/calendar-app.tsx", 'const all = await import(`../lib/day-memories`);'], ["lib/data-management/x.ts", 'import memories = require("../day-memories/index");'],
   ]) assert.match(blocked(file, text), /借用日曆的回憶/, `${file} ${text}`);
   for (const [file, text] of [
     ["components/calendar/day-memories.tsx", 'import { loadDayMemories } from "@/lib/day-memories";'], ["components/calendar-app.tsx", 'import { CalendarDayMemories } from "@/components/calendar/day-memories";'],
-    ["tests/memory/x.test.ts", 'import { loadDayMemories } from "../../lib/day-memories";'], ["lib/new-engine.ts", '// import "./day-memories"'],
+    ["tests/memory/x.test.ts", 'import { loadDayMemories } from "../../lib/day-memories";'], ["lib/new-engine.ts", '// import "./day-memories"'], ["lib/new-engine.ts", 'const note = "./day-memories";'],
+    ["lib/data-management/engine.ts", 'import { x } from "./day-memories";'], ["lib/other.ts", 'import x from "day-memories";'],
   ]) assert.doesNotMatch(blocked(file, text), /借用日曆的回憶/, `${file} ${text}`);
 });
 

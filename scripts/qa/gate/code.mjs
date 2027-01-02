@@ -2,6 +2,19 @@
 import ts from "typescript";
 
 export const parse = (file, text) => ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, /x$/.test(file) ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
+/** 匯入、轉出、import()、require() 寫的模組路徑和行號；註解和一般字串不算 */
+export function imports(file, text) {
+  const source = parse(file, text), out = [];
+  const visit = node => {
+    const from = ts.isImportDeclaration(node) || ts.isExportDeclaration(node) ? node.moduleSpecifier
+      : ts.isExternalModuleReference(node) ? node.expression
+      : ts.isCallExpression(node) && (node.expression.kind === ts.SyntaxKind.ImportKeyword || ts.isIdentifier(node.expression) && node.expression.text === "require") ? node.arguments[0] : undefined;
+    if (from && ts.isStringLiteralLike(from)) out.push({ path: from.text, line: source.getLineAndCharacterOfPosition(from.getStart(source)).line + 1 });
+    ts.forEachChild(node, visit);
+  };
+  visit(source);
+  return out;
+}
 /** 註解換成空白，行數和位置不變 */
 export function uncomment(file, text) {
   const source = parse(file, text), marks = new Map();
