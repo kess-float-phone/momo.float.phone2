@@ -257,7 +257,7 @@ export function StoryPaginationManager(props: StoryPaginationManagerProps) {
                               session.inheritRecentMemory ? "已繼承最近記憶" : "從建立時開始",
                             ].join(" · ")}
                           </small>
-                          <small className="story-directory-date">最近聊天：{session.lastMessageAt || session.lastMessageId ? new Date(session.lastMessageAt || session.updatedAt).toLocaleString() : "還沒有聊天"}</small>
+                          <small className="story-directory-date">最近聊天：{session.lastMessageAt || session.lastMessageId ? new Date(session.lastMessageAt || session.updatedAt).toLocaleString("zh-TW") : "還沒有聊天"}</small>
                         </span>
                       </div>
                       <div className="story-directory-actions">

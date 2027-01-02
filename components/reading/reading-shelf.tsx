@@ -239,7 +239,7 @@ export function ReadingShelf({ active, takenId, onOpenBook: openBook, onClose, a
             const saved = JSON.parse(raw) as ImportDiagnostic;
             if (!saved?.stage || !saved?.updatedAt) return;
 
-            const timeLabel = new Date(saved.updatedAt).toLocaleString();
+            const timeLabel = new Date(saved.updatedAt).toLocaleString("zh-TW");
             const sizeLabel = saved.fileSize > 0 ? `，檔案大小約 ${(saved.fileSize / 1024 / 1024).toFixed(1)} MB` : "";
             const summary = saved.status === "running"
                 ? `上次匯入在「${saved.stage}」階段中斷了。檔案：${saved.fileName}${sizeLabel}。時間：${timeLabel}。`

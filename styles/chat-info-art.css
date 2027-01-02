@@ -53,6 +53,9 @@ body:has(.phone-shell:is([data-custom-font], [data-font-weight="700"])) .chat-in
 /* ── 清單 ── */
 .chat-info-root .chat-info-sky .chat-info-menu { padding-inline: 14px; }
 .chat-info-root .chat-info-sky .chat-info-menu .menu-item { padding: 15px 18px; }
+.chat-info-root .chat-info-sky .chat-info-menu .menu-group-title ~ .menu-item:last-child { padding-bottom: 11px; }
+.chat-info-root .menu-item .chat-role-badge { color: var(--c-text-title); } /* 成員名單：底是玻璃，跟著名字用淡字會讀不到 */
+.chat-info-root .chat-group-sender-name .chat-role-badge { background: var(--role-glass, color-mix(in srgb, var(--bubble-other) 66%, transparent)); } /* 查詢聊天記錄：後面是亮的天空，底濃一點白字才讀得到 */
 .chat-info-root .chat-info-sky .chat-info-menu .menu-item:not(:last-child)::after { left: 18px; right: 18px; background: var(--sky-line); }
 .chat-info-root .chat-info-sky .chat-info-menu .menu-label-group > .menu-label { font-weight: var(--float-weight, 400); font-size: calc(var(--text-row) * var(--app-text-scale, 1)); letter-spacing: var(--text-row-track); }
 .chat-info-root .chat-info-sky .chat-info-menu :is(.menu-desc, .menu-group-desc, .menu-right > .ts-12) { font-size: calc(var(--text-hint) * var(--app-text-scale, 1)); }
@@ -73,6 +76,8 @@ body:has(.phone-shell:is([data-custom-font], [data-font-weight="700"])) .chat-in
 .chat-info-root .chat-info-sky .menu-item :is(select, input).ui-input { min-height: 36px; border-radius: 999px; padding-inline: 14px; }
 .chat-info-root .chat-info-sky select option { background: #38425c; color: #fff; }
 .chat-info-root .chat-info-sky .menu-item .ui-btn { box-shadow: inset 0 0 0 .6px var(--sky-btn-edge, var(--sky-rim)); }
+/* 深色的加減鈕：地平線亮光透過玻璃，白色的 −、+ 讀不到，底下墊一層夜色（自己調過顏色、很亮的背景圖照原本的） */
+[data-float-theme="dark"][data-float-dark="app"] .chat-info-root:where(:not([data-photo-tone="light"], [data-own])) .chat-info-sky .menu-right > .ui-btn-icon.ui-btn-ghost { background: color-mix(in srgb, var(--sky-solid) 36%, transparent); }
 /* 一排選一個：選中有橘點和亮字，沒選的淡 */
 .chat-info-root .chat-info-sky .chat-sound-mode { border: .6px solid var(--sky-rim); background: rgb(255 255 255 / 7%); }
 .chat-info-root .chat-info-sky :is(.chat-sound-mode button, .screen-fx-tabs button) { color: var(--sky-muted); font-family: var(--sky-sans); font-weight: var(--float-weight, 400); opacity: .78; }
@@ -235,3 +240,5 @@ body:has(.phone-shell[data-ui-motion="off"]) .chat-info-root :is(.modal-overlay,
 /* 桌面借這個玻璃彈窗時（雲端推送有新版），後面的圖示和小工具退掉，跟聊天資訊的彈窗一樣，不透到按鈕上 */
 .phone-shell:has(> .chat-info-root > .chat-info-sky > .modal-overlay) > :is(.phone-workspace, .dock) { opacity: .12; }
 [data-float-theme="dark"] .phone-shell:has(> .chat-info-root > .chat-info-sky > .modal-overlay) > :is(.phone-workspace, .dock) { opacity: .025; }
+/* 彈窗上面又開一張選單（全螢幕特效 › 規則的選單）：後面還有字，深色的底要實一點才不會疊在一起 */
+[data-float-theme="dark"] .chat-info-root .chat-info-sky:has(.page-body .modal-sheet) > .contents > .modal-overlay > .modal-sheet { background-image: linear-gradient(rgb(46 51 60 / 95%), rgb(46 51 60 / 95%)); }

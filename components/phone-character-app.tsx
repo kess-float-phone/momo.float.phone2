@@ -2829,10 +2829,10 @@ function CharArchiveView({
         )}
         {(isEditing || exampleDialogue.trim()) && (
           <>
-            <h3>示例對話</h3>
+            <h3>範例對話</h3>
             <small>選填。只給他學說話的語氣，裡面的事不算發生過，也不會進記憶。</small>
             {isEditing
-              ? <AutoResizingTextarea value={exampleDialogue} onChange={setExampleDialogue} placeholder="貼幾句他平常會怎麼說話" label="示例對話" minHeight={72} />
+              ? <AutoResizingTextarea value={exampleDialogue} onChange={setExampleDialogue} placeholder="貼幾句他平常會怎麼說話" label="範例對話" minHeight={72} />
               : <LongText text={exampleDialogue} />}
           </>
         )}
@@ -3338,7 +3338,7 @@ function NpcGeneratorSheet({ characters, defaultId, otherWorlds, castActions, on
               ))}
             </select>
             <label className="wt-paper-label mt-2">生成數量</label>
-            <div className="flex gap-2">
+            <div className="flex gap-1">
               {[1, 2, 3, 4, 5].map(n => (
                 <button
                   key={n}

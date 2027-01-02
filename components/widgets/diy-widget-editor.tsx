@@ -166,20 +166,20 @@ export function DIYWidgetEditor({ template, onSave, onClose }: DIYWidgetEditorPr
         <div className="flex justify-center items-center">
           <div className="flex bg-[color-mix(in_srgb,var(--c-text-title)_6%,transparent)] p-1 rounded-full relative shadow-inner w-fit">
             <button 
-              className={`min-h-[44px] py-1.5 rounded-full items-center text-[calc(13px*var(--app-text-scale,1))] transition-all relative z-10 w-[112px] flex justify-center ${mode ==="image" ? 'text-[var(--c-text-title)]' : 'text-[var(--c-text)] hover:text-[var(--c-text-title)]'}`}
+              className={`min-h-[44px] py-1.5 rounded-full items-center text-[calc(13px*var(--app-text-scale,1))] transition-all relative z-10 w-[min(112px,31vw)] flex justify-center ${mode ==="image" ? 'text-[var(--c-text-title)]' : 'text-[var(--c-text)] hover:text-[var(--c-text-title)]'}`}
               onClick={() => setMode("image")}
             >
               <ImageIcon size={15} strokeWidth={1.5} className="mr-1.5" aria-hidden="true" />圖形挖圖
             </button>
             <button 
-              className={`min-h-[44px] py-1.5 rounded-full items-center text-[calc(13px*var(--app-text-scale,1))] transition-all relative z-10 w-[112px] flex justify-center ${mode ==="code" ? 'text-[var(--c-text-title)]' : 'text-[var(--c-text)] hover:text-[var(--c-text-title)]'}`}
+              className={`min-h-[44px] py-1.5 rounded-full items-center text-[calc(13px*var(--app-text-scale,1))] transition-all relative z-10 w-[min(112px,31vw)] flex justify-center ${mode ==="code" ? 'text-[var(--c-text-title)]' : 'text-[var(--c-text)] hover:text-[var(--c-text-title)]'}`}
               onClick={() => setMode("code")}
             >
               <Code2 size={15} strokeWidth={1.5} className="mr-1.5" aria-hidden="true" />程式碼沙盒
             </button>
             {/* Absolute positioning animated active background block */}
             <div 
-               className="absolute top-1 bottom-1 w-[112px] bg-[var(--c-panel)] rounded-full shadow-sm ring-1 ring-[color-mix(in_srgb,var(--c-text-title)_12%,transparent)] transition-all duration-300 z-0 left-1"
+               className="absolute top-1 bottom-1 w-[min(112px,31vw)] bg-[var(--c-panel)] rounded-full shadow-sm ring-1 ring-[color-mix(in_srgb,var(--c-text-title)_12%,transparent)] transition-all duration-300 z-0 left-1"
                style={{ transform: mode === "image" ? "translateX(0)" : "translateX(100%)" }}
             />
           </div>
@@ -189,14 +189,14 @@ export function DIYWidgetEditor({ template, onSave, onClose }: DIYWidgetEditorPr
         <div className="flex items-center gap-4 bg-[color-mix(in_srgb,var(--c-panel)_60%,transparent)] p-2 pl-4 rounded-2xl shadow-[inset_0_1px_3px_rgba(0,0,0,0.02)]">
           <input 
             type="text" 
-            className="flex-1 bg-transparent text-[calc(13px*var(--app-text-scale,1))] text-[var(--c-text-title)] placeholder-[var(--c-icon)] outline-none"
+            className="min-h-[44px] min-w-0 flex-1 bg-transparent text-[calc(13px*var(--app-text-scale,1))] text-[var(--c-text-title)] placeholder-[var(--c-icon)] outline-none"
             value={name} 
             onChange={e => setName(e.target.value)} 
             placeholder="元件名稱" 
           />
           <div className="w-[1px] h-6 bg-[color-mix(in_srgb,var(--c-text-title)_12%,transparent)]" />
-          <select 
-            className="min-h-[44px] bg-[color-mix(in_srgb,var(--c-text-title)_6%,transparent)] border border-transparent hover:bg-[color-mix(in_srgb,var(--c-text-title)_10%,transparent)] text-[calc(13px*var(--app-text-scale,1))] text-[var(--c-text-title)] px-3 py-1.5 rounded-xl outline-none cursor-pointer transition-colors shadow-inner"
+          <select style={{ borderRadius: 14 }}
+            className="min-h-[44px] bg-[color-mix(in_srgb,var(--c-text-title)_6%,transparent)] border border-transparent hover:bg-[color-mix(in_srgb,var(--c-text-title)_10%,transparent)] text-[calc(13px*var(--app-text-scale,1))] text-[var(--c-text-title)] px-3 py-1.5 rounded-[14px] outline-none cursor-pointer transition-colors shadow-inner"
             value={size}
             onChange={e => setSize(e.target.value as WidgetSize)}
           >
@@ -215,7 +215,7 @@ export function DIYWidgetEditor({ template, onSave, onClose }: DIYWidgetEditorPr
         
         {/* The Blueprint Stage */}
         <div className="flex flex-col items-center py-8 blueprint-bg border-b border-[color-mix(in_srgb,var(--c-text-title)_8%,transparent)] shadow-inner">
-          <div className="flex items-center gap-3 mb-6 opacity-40">
+          <div className="flex items-center gap-3 mb-6 opacity-70">
             <span className="w-12 h-[1px] bg-[var(--c-text-title)]"></span>
             <span className="text-[calc(var(--type-note)*var(--app-text-scale,1))] tracking-[0.3em] text-[var(--c-text-title)]">PREVIEW ARENA</span>
             <span className="w-12 h-[1px] bg-[var(--c-text-title)]"></span>
@@ -266,7 +266,7 @@ export function DIYWidgetEditor({ template, onSave, onClose }: DIYWidgetEditorPr
         </div>
 
         {/* Controls Section */}
-        <div className="px-6 flex-1 mt-6">
+        <div className="px-5 flex-1 mt-6">
           {mode === "image" ? (
             <div className="flex flex-col gap-4">
               {/* Image Upload Card */}
@@ -290,7 +290,7 @@ export function DIYWidgetEditor({ template, onSave, onClose }: DIYWidgetEditorPr
                      <h4 className="text-[calc(13px*var(--app-text-scale,1))] text-[var(--c-text-title)]">2. 預留相簿槽位</h4>
                      <p className="text-[calc(11px*var(--app-text-scale,1))] text-[var(--c-text)] mt-1 leading-snug">在底圖下方預留出的圖片顯示區域</p>
                    </div>
-                   <button className="shrink-0 min-h-[44px] bg-[var(--c-icon-active,#4A4A4A)] text-[var(--c-on-active,#fff)] shadow-md px-4 py-2 rounded-xl text-[calc(12px*var(--app-text-scale,1))] flex items-center justify-center gap-1 hover:shadow-lg active:scale-95 transition-all" onClick={addSlot}>
+                   <button className="shrink-0 min-h-[44px] bg-[var(--c-icon-active,#4A4A4A)] text-[var(--c-on-active,#fff)] shadow-md px-4 pt-1.5 pb-2 rounded-xl text-[calc(12px*var(--app-text-scale,1))] flex items-center justify-center gap-1 hover:shadow-lg active:scale-95 transition-all" onClick={addSlot}>
                      <span>+</span> 新增槽位
                    </button>
                  </div>

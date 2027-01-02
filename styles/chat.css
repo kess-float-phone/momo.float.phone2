@@ -1596,7 +1596,7 @@
   margin-left: 4px;
   padding: 1px 6px 0;
   border-radius: 999px;
-  background: var(--role-glass, color-mix(in srgb, var(--bubble-other) 22%, transparent));
+  background: var(--role-glass, color-mix(in srgb, var(--bubble-other) 12%, transparent));
   text-shadow: none; /* 自己有底，不用再靠陰影襯字 */
   box-shadow: inset 0 0 0 .5px var(--bubble-other-line);
   color: inherit;
@@ -4554,8 +4554,8 @@ button.chat-call-heart > svg { right: auto; left: 6px; bottom: 8px; }
 
 /* ── Reading chat float ── */
 .reading-bottom-avatar {
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   flex-shrink: 0;
   border: 1px solid var(--rd-line, #ebe4da);
@@ -4625,10 +4625,10 @@ button.chat-call-heart > svg { right: auto; left: 6px; bottom: 8px; }
 }
 .reading-chat-float-compact {
   display: grid;
-  grid-template-columns: 36px minmax(0, 1fr) auto;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
   align-items: center;
   gap: 10px;
-  padding: 10px 12px;
+  padding: 6px 12px;
   touch-action: none;
   user-select: none;
   cursor: grab;
@@ -4640,6 +4640,7 @@ button.chat-call-heart > svg { right: auto; left: 6px; bottom: 8px; }
   background: var(--rd-slip);
   color: var(--reading-warm-ink-secondary, #555);
   text-align: left;
+  min-height: 44px;
   padding: 8px 14px;
   font-size: calc(var(--type-note) * var(--app-text-scale, 1));
   font-weight: var(--float-weight, 400);
@@ -4676,7 +4677,7 @@ button.chat-call-heart > svg { right: auto; left: 6px; bottom: 8px; }
 .reading-chat-float-header {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 16px;
   padding: 12px 14px 8px;
   touch-action: none;
   user-select: none;
@@ -4796,6 +4797,7 @@ button.chat-call-heart > svg { right: auto; left: 6px; bottom: 8px; }
   border: none;
   font-size: calc(var(--type-note) * var(--app-text-scale, 1));
   color: var(--reading-warm-ink, #111);
+  min-width: 44px;
   padding: 8px 0;
   white-space: nowrap;
   cursor: pointer;
@@ -5160,7 +5162,9 @@ button.chat-call-heart > svg { right: auto; left: 6px; bottom: 8px; }
   font-size: calc(var(--type-note) * var(--app-text-scale, 1));
   color: var(--reading-warm-ink-tertiary, #999);
 }
+.reading-settings-inline-note > span + span { flex: none; }
 .reading-settings-toggle-row {
+  min-height: 36px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -5297,12 +5301,6 @@ button.chat-call-heart > svg { right: auto; left: 6px; bottom: 8px; }
   cursor: pointer;
   transition: background 0.15s, opacity 0.15s;
   position: relative;
-}
-/* 加減鈕外觀維持 34px，透明外框把點按範圍擴到 44px */
-.reading-retry-btn::after {
-  content: "";
-  position: absolute;
-  inset: -5px;
 }
 .reading-retry-btn:active:not(:disabled) {
   background: rgba(237, 227, 207, 0.6);
@@ -6234,7 +6232,7 @@ button.chat-call-heart > svg { right: auto; left: 6px; bottom: 8px; }
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 12px 16px;
+  padding: 12px;
   border-bottom: 0.5px solid var(--c-panel-border);
   flex-shrink: 0;
 }
@@ -8353,7 +8351,7 @@ html.chat-active {
 
 /* ── 一起看（影片 + 小聊天條） ── */
 .watch-overlay { position: absolute; inset: 0; z-index: 60; display: flex; flex-direction: column; background: var(--c-page-body-bg); color: var(--c-text); overflow: hidden; }
-.watch-header { display: flex; align-items: center; gap: 8px; padding: max(8px, env(safe-area-inset-top, 0px)) 12px 8px; background: var(--c-header-bg, var(--c-page-body-bg)); flex-shrink: 0; }
+.watch-header { display: flex; align-items: center; gap: 8px; padding: max(8px, env(safe-area-inset-top, 0px)) 12px 8px 8px; background: var(--c-header-bg, var(--c-page-body-bg)); flex-shrink: 0; }
 .watch-title { flex: 1; min-width: 0; font-size: calc(var(--type-body) * var(--app-text-scale, 1)); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .watch-start { padding: 16px; display: flex; flex-direction: column; gap: 12px; overflow-y: auto; }
 .watch-lead { font-size: calc(var(--type-help) * var(--app-text-scale, 1)); color: var(--c-icon); margin: 0; }

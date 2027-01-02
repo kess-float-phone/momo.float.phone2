@@ -17,6 +17,56 @@ export function uncomment(file, text) {
   return out + text.slice(at);
 }
 
+/** JSX 的文字照 React 的收法：跨行的縮排和空行不算，同一行裡的空格算 */
+const jsxText = raw => {
+  const lines = raw.split(/\r\n|\n|\r/);
+  return lines.map((line, i) => { const head = i ? line.replace(/^[ \t]+/, "") : line; return i < lines.length - 1 ? head.replace(/[ \t]+$/, "") : head; }).filter(Boolean).join(" ");
+};
+/** 程式的意思：語法樹的形狀加每個字詞。註解和排版不算；字串內容、會改變斷句的換行（return 後換行）算 */
+export function meaning(file, text) {
+  const source = parse(file, text);
+  if (source.parseDiagnostics.length) return text; // 讀不懂就照原文比
+  const walk = node => {
+    if (node.kind >= ts.SyntaxKind.FirstJSDocNode && node.kind <= ts.SyntaxKind.LastJSDocNode) return "";
+    if (node.kind === ts.SyntaxKind.JsxExpression && !node.expression) return ""; // {/* 註解 */}
+    if (node.kind === ts.SyntaxKind.JsxText) { const shown = jsxText(text.slice(node.pos, node.end)); return shown && JSON.stringify(shown); }
+    const inside = node.getChildren(source);
+    if (!inside.length && node.kind !== ts.SyntaxKind.SyntaxList) return `${node.kind}:${JSON.stringify(text.slice(node.getStart(source), node.end))}`;
+    return `${node.kind}(${inside.map(walk).filter(Boolean).join(",")})`;
+  };
+  return walk(source);
+}
+/** 樣式的意思：拿掉註解和排版用的空白；引號和 url() 裡的內容原樣保留。
+ *  先切成字詞，再照「選擇器／宣告」分段：> + ~ 兩邊的空白只有在選擇器裡不算（calc() 裡的要算）。 */
+export function cssMeaning(text) {
+  const tokens = text.match(/\/\*[\s\S]*?(?:\*\/|$)|"(?:\\[\s\S]|[^"\\\n])*"?|'(?:\\[\s\S]|[^'\\\n])*'?|url\(\s*[^"'\s)](?:\\[\s\S]|[^\\)])*\)|\\(?:[0-9a-f]{1,6}\s?|[\s\S])|\s+|[\s\S]/gi) ?? [];
+  const namePart = /^(?:[\w%\u0080-\uffff-]|\\[\s\S]+)$/;
+  let out = "", segment = [], gap = "", depth = 0, semicolon = false;
+  const flush = end => {
+    const selector = end === "{" && segment[0]?.token !== "@";
+    const combinator = token => selector && /^[>+~]$/.test(token);
+    if (end === "}" && !segment.length && semicolon) out = out.slice(0, -1);
+    segment.forEach(({ token, gap }, i) => {
+      const prev = segment[i - 1]?.token;
+      // 值裡的註解把兩邊隔開（0/**/.5em 是兩個值），當空白；選擇器裡的不是後代選擇器（.a/**/.b）
+      if (prev !== undefined && (gap === " " || gap && !selector) && !(/^[,(\[:!]$/.test(prev) || /^[,)\]!]$/.test(token) || combinator(prev) || combinator(token))) out += " ";
+      // 選擇器裡的註解只有會把兩個字詞黏成一個時留記號
+      else if (selector && gap === "/**/" && namePart.test(prev ?? "") && namePart.test(token)) out += "/**/";
+      out += token;
+    });
+    out += end; semicolon = end === ";"; segment = [];
+  };
+  for (const token of tokens) {
+    if (/^\s/.test(token)) { gap = " "; continue; }
+    if (token.startsWith("/*")) { gap ||= "/**/"; continue; }
+    if (token === "(") depth++; else if (token === ")") depth--;
+    if (depth <= 0 && /^[{};]$/.test(token)) flush(token); else segment.push({ token, gap });
+    gap = "";
+  }
+  flush("");
+  return out;
+}
+
 const printer = ts.createPrinter({ removeComments: true });
 const say = (node, source) => printer.printNode(ts.EmitHint.Unspecified, node, source);
 /** 加進去會讓測試少跑、或改掉整個檔怎麼跑的寫法 */

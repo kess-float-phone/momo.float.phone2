@@ -87,6 +87,12 @@
   -webkit-backdrop-filter: var(--wg-filter, var(--widget-filter, none));
   box-shadow: var(--wg-rim);
 }
+/* 預設桌布、沒自己調過元件底色的：日落那段很亮，小字的底至少要這麼濃 */
+.phone-shell:has(> .phone-wallpaper:not([data-custom])) .icon-grid .wg-mood-bubble { background: var(--widget-text-paint, var(--widget-paint, var(--c-home-card))); }
+.phone-shell:has(> .phone-wallpaper:not([data-custom])) .icon-grid .widget-glass:not(.widget-freestyle) > .wg-my-space:not(.wg-large-time):not(.wg-mood-pill) { background: var(--widget-text-paint, var(--widget-paint, var(--c-home-card))); }
+/* 壓在照片上、系統算過要調深的那幾塊（data-wallpaper-shade；自己調過元件顏色、材質的沒有這個標記，照自己的）：小字多，底再濃一點才讀得到 */
+.phone-shell .icon-grid [data-wallpaper-shade] .wg-mood-bubble { background: rgb(from var(--widget-paint) r g b / max(alpha, .9)); }
+.phone-shell .icon-grid [data-wallpaper-shade] .widget-glass:not(.widget-freestyle) > .wg-my-space:not(.wg-large-time):not(.wg-mood-pill) { background: rgb(from var(--widget-paint) r g b / max(alpha, .74)); }
 .phone-shell[data-widget-effect="transparent"] .icon-grid .widget-glass:not(.widget-freestyle) > div:not(.wg-large-time):not(.wg-mood-pill),
 .phone-shell[data-widget-effect="transparent"] .icon-grid .wg-mood-bubble {
   background: none;
@@ -1405,7 +1411,7 @@
   background: var(--paper);
   border-radius: var(--ui-radius-panel);
   box-shadow: var(--paper-shadow);
-  padding: 14px;
+  padding: 14px 14px 18px;
 }
 
 .theme-controls h3 {
@@ -1811,7 +1817,9 @@
   height: fit-content;
 }
 .phone-shell .icon-grid .wg-ios-menu svg {
+  max-width: 100%;
   position: relative;
+  left: -1px; /* 圖裡右邊的箭頭比左邊的字靠近邊 */
   z-index: 2;
   height: auto;
 }
@@ -1956,7 +1964,7 @@
 .wg-ms-stat-label {
   font-weight: var(--float-weight, 400);
   font-size: calc(11px * var(--app-text-scale, 1));
-  color: var(--c-home-sub); line-height: 1.12;
+  color: var(--c-home-text); line-height: 1.12;
 }
 /* 矮螢幕的格子不到 200px：頭像和間距縮小，三個數字才留在卡片裡 */
 .wg-ms-center { min-height: 0; }

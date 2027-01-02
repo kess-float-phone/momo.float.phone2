@@ -64,8 +64,8 @@ export default function CSSSchemeBar({ target, onLoad, currentCSS, btnStyle, mod
     const host = overlayHost ? saveBtnRef.current?.closest<HTMLElement>(overlayHost) : null;
     setPortalTarget(host ?? document.querySelector<HTMLElement>(".phone-shell"));
   }, [overlayHost]);
-  // 掛進聊天資訊的天空層時，跟那裡的彈窗共用樣式（styles/chat-info-art.css）
-  const inSky = !!overlayHost && !!portalTarget?.classList.contains("chat-info-sky");
+  // 掛進聊天資訊的天空層或系統介面時，跟那裡的彈窗共用樣式（styles/chat-info-art.css、styles/system-dialog.css）
+  const inSky = !!portalTarget?.matches(".chat-info-sky, [data-system-glass]");
 
   const btn = { ...defaultBtn, ...btnStyle };
 
@@ -179,7 +179,7 @@ export default function CSSSchemeBar({ target, onLoad, currentCSS, btnStyle, mod
               ) : (
                 <div style={{ display: "flex", flexDirection: "column", gap: 6, maxHeight: 280, overflowY: "auto" }}>
                   {schemes.length === 0 ? (
-                    <div style={{ textAlign: "center", color: v.textDim, fontSize: "calc(var(--type-help) * var(--app-text-scale, 1))", padding: "20px 0" }}>
+                    <div style={{ textAlign: "center", color: v.textDim, fontSize: "calc(var(--type-help) * var(--app-text-scale, 1))", padding: "14px 0 0" }}>
                       暫無儲存的方案
                     </div>
                   ) : schemes.map(s => (

@@ -120,8 +120,7 @@
 .vb-app .page-header-right { display: flex; justify-content: flex-end; }
 .vb-app .page-back-btn { width: 44px; height: 44px; }
 .vb-app .page-header-content > .page-back-btn .lucide:not(.ui-back-icon) { translate: -5px; width: 26.5px; height: 26.5px; stroke-width: 1.1; }
-.vb-app .page-header-right > :first-child .lucide { translate: 9.6px; stroke-width: 1.2; }
-.vb-app .page-header-right > :last-child .lucide { translate: 1.6px; }
+.vb-app .page-header-right > :first-child .lucide { stroke-width: 1.2; }
 .vb-app button { color: inherit; border: 0; background: none; padding: 0; margin: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .vb-app :is(h2, p, ul, dl, dd) { margin: 0; padding: 0; font-weight: 400; }
 .vb-app .lucide { flex: none; stroke-width: 1.3; }
@@ -245,6 +244,9 @@
 .vb-app .vb-pill .lucide { stroke-width: 1.3; }
 .vb-app .vb-review .vb-pill { gap: 8.5px; font-size: calc(var(--vb-size-pill) * var(--app-text-scale, 1)); -webkit-text-stroke: var(--vb-heavy) currentColor; }
 .vb-app .vb-review .vb-pill { padding-inline: 11.5px; }
+.vb-app .vb-review .vb-pill.is-main:not(:has(.lucide-plus)) { padding-inline-end: 14px; }
+/* 320 寬：五個字的按鈕收一點間隔才放得下；七格往兩邊撐滿，每格都有 44 */
+@media (max-width: 360px) { .vb-app .vb-review .vb-pill, .vb-app .vb-review .vb-pill.is-main:not(:has(.lucide-plus)) { gap: 5px; padding-inline: 6px 7px; letter-spacing: .02em; } .vb-app .vb-boxes { margin-inline: -18px; } }
 .phone-shell .vb-app.vb-app .vb-progress h2 { -webkit-text-stroke: var(--vb-heavy-head, calc(var(--vb-heavy) * 1.3)) currentColor; }
 .vb-app :is(.vb-tabs button) { -webkit-text-stroke: calc(var(--vb-heavy) * .8) currentColor; }
 .vb-app :is(.page-title, .vb-count) { -webkit-text-stroke: calc(var(--vb-heavy) * .6) currentColor; }
@@ -254,7 +256,7 @@
 .vb-app .vb-pill:disabled { color: var(--vb-sub); background: transparent; border-color: var(--vb-line); cursor: default; }
 
 .vb-companion { justify-self: center; max-width: 100%; min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 8px; text-align: center; }
-.vb-app .vb-companion { padding-inline: 8px; }
+.vb-app .vb-companion { padding-inline: 8px 12px; }
 .vb-companion-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .vb-companion-tail { flex: none; color: var(--vb-sub); }
 .vb-avatar { flex: none; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; background: var(--vb-face) center / cover; box-shadow: 0 0 0 1px var(--vb-pill-edge); font-size: var(--type-body); line-height: 1; }
@@ -308,7 +310,7 @@
 .vb-row-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .vb-row-word { font-size: calc(var(--type-body) * var(--app-text-scale, 1)); line-height: 1.45; }
 .vb-row-tag { flex: none; }
-.vb-app .vb-row-btn { flex: none; min-width: 48px; min-height: 44px; padding-inline: 8px; display: grid; place-items: center; font-size: var(--art-small); color: var(--vb-sub); }
+.vb-app .vb-row-btn { flex: none; min-width: 48px; min-height: 44px; padding-inline: 8px; display: grid; place-items: center; font-size: var(--art-small); color: color-mix(in srgb, var(--vb-sub) 36%, var(--vb-ink)); }
 .vb-app .vb-row-btn[data-armed="1"] { color: var(--vb-danger); }
 .vb-app .vb-more { align-self: center; padding-inline: 28px; }
 
@@ -327,7 +329,7 @@
 
 /* 底部分頁 */
 .vb-tabs { position: relative; z-index: 1; flex: none; display: grid; grid-template-columns: repeat(3, 1fr); margin-inline: 14px; padding-bottom: var(--vb-foot); border-top: 1px solid var(--vb-line); }
-.vb-app .vb-tabs button { position: relative; min-height: 58px; padding-bottom: 18px; font-size: calc(var(--vb-size-tab) * var(--app-text-scale, 1)); letter-spacing: .06em; }
+.vb-app .vb-tabs button { position: relative; min-height: 44px; margin-bottom: 14px; font-size: calc(var(--vb-size-tab) * var(--app-text-scale, 1)); letter-spacing: .06em; }
 .vb-app .vb-tabs button[aria-current="page"] { color: var(--vb-ink); }
 .vb-tab-count { position: absolute; margin-left: 4px; font-size: calc(var(--type-note) * var(--app-text-scale, 1)); letter-spacing: 0; line-height: 1.4; color: var(--vb-sub); }
 .vb-dot { position: absolute; left: 0; bottom: calc(20px + var(--vb-foot)); width: 33.333%; display: grid; place-items: center; pointer-events: none; transition: transform 320ms var(--vb-ease); }
@@ -345,7 +347,7 @@
 .vb-app .vb-menu button + button { border-top: 1px solid var(--vb-line); }
 .vb-sheet::after { display: none; }
 .vb-sheet { display: flex; flex-direction: column; gap: 12px; max-height: 72%; padding: 22px 24px calc(20px + var(--home-bar, 0px)); border-radius: 18px 18px 0 0; animation: vb-sheet-in 260ms var(--ease-out, ease-out); }
-.vb-sheet h2 { font-size: calc(17px * var(--app-text-scale, 1)); text-align: center; letter-spacing: .08em; text-indent: .08em; }
+.vb-sheet h2 { font-size: calc(17px * var(--app-text-scale, 1)); text-align: center; letter-spacing: .08em; text-indent: .05em; }
 .vb-people { min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; }
 .vb-app .vb-people button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 54px; padding: 6px 4px; text-align: left; font-size: var(--art-body); }
 .vb-app .vb-people button + button { border-top: 1px solid var(--vb-line); }

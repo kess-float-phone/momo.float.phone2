@@ -237,6 +237,8 @@ html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:has(> .p
 
 /* 明體給標題、項目名、按鈕；說明、狀態、日期是細黑體。粗細做在字型裡，不另外加粗 */
 .phone-shell[data-home-glass] .phone-app-pane { --float-heading: var(--float-art-serif); --float-body: var(--float-art-sans-light); }
+/* 桌面自己開的彈窗掛在頁面外面：標題照快捷操作用同一套明體（壓在桌布上，用一般粗的） */
+.phone-shell[data-app=""] > .modal-overlay { --float-heading: var(--float-art-serif-regular); }
 
 /* 深字用細明體太細，換一般明體（字寬一樣） */
 html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:has(> .phone-wallpaper:not([data-custom])) .phone-app-pane { --float-art-serif: var(--float-art-serif-regular); --float-heading: var(--float-art-serif-regular); }
@@ -352,9 +354,9 @@ html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:has(> .p
   .settings-inner div.menu-desc.text-center { margin-inline: auto; }
   /* 世界書的分組：一整列墊同一塊霧面；關掉的書和分組，玻璃不跟著變淡，只把字收淡一點（跟自己換桌布時一樣） */
   .settings-inner [data-wb-group] > span.menu-desc { margin-inline-start: 12px; }
-  .settings-inner p.menu-group-desc.mx-2 { margin-inline: 8px; }
+  .settings-inner p.menu-group-desc.mx-2:not(.settings-section > *) { margin-inline: 8px; }
   .settings-inner [data-wb-book][data-off] { opacity: 1 !important; > * { opacity: .9; } }
-  .settings-inner button.menu-desc::before { inset: 5px -8px; }
+  .settings-inner button.menu-desc.menu-desc { width: calc(100% - 16px); &::before { inset: 5px -8px; } } /* 幾乎一整行的字，底跟卡片一樣寬，不要差一小截 */
   .settings-inner .items-center > h2.ts-20::before { inset-inline-end: -2px; }
   .settings-inner .ui-empty-compact { margin-inline: auto; }
   .settings-inner .settings-note.settings-note.settings-note { width: auto; padding-inline: 8px; &::before { inset: -7px 0; border-radius: 22px; } }
@@ -401,7 +403,7 @@ html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:has(> .p
     transition: scale .16s ease-out, background .2s, border-color .2s, opacity .16s;
   }
   .ui-btn:is(.ui-btn-primary, .ui-btn-action, .ui-btn-success) { border-color: var(--hg-pick-edge); background: var(--hg-pick); color: var(--c-text-title); }
-  .ui-btn:is(.ui-btn-danger, .ui-btn-soft-danger) { border-color: color-mix(in srgb, var(--c-danger) 62%, transparent); background: transparent; color: var(--c-danger); }
+  .ui-btn:is(.ui-btn-danger, .ui-btn-soft-danger) { border-color: color-mix(in srgb, var(--c-danger) 62%, transparent); background: transparent; color: color-mix(in srgb, var(--c-danger) 58%, var(--c-text-title)); }
   .ui-btn-ghost { border-color: transparent; color: var(--c-text); }
   .ui-btn:active { transform: none; scale: .97; }
 }
@@ -669,6 +671,7 @@ html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:has(> .p
   flex-direction: column;
   gap: 0;
   padding-bottom: 7px;
+  &.data-section:has(> .menu-group:last-child) { padding-bottom: 0; } /* 最後一列自己有留白 */
   .settings-section-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; margin-bottom: 3px; }
   .settings-section-head .settings-menu-section-title { margin: 0; }
   .settings-menu-section-title + :is(.menu-desc, .binding-priority-note), .settings-section-head + .binding-priority-note { margin: 0 0 4px; }
@@ -742,6 +745,7 @@ html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:has(> .p
   .rw-char { min-height: 54px; padding: 10px 0; border: 0; border-radius: 0; background: none; }
   .rw-char + .rw-char { border-top: 1px solid var(--hg-line); }
   .rw-card > .rw-char:only-child { margin-block: -8px; }
+  .rw-card > .rw-char:last-child:not(:only-child) { margin-bottom: -10px; }
   .rw-char-sub { text-align: right; }
   .rw-location-status { padding: 6px 0; background: none; }
 }
@@ -765,7 +769,7 @@ html:not([data-float-theme="dark"]) .phone-shell[data-home-glass="sky"]:has(> .p
   .modal-header { border-color: var(--hg-line); }
   .modal-overlay :is(.modal-title, .modal-header-title, .modal-header-btn) { color: var(--hg-title); }
 }
-.phone-shell[data-home-glass] :is(.modal-title, .modal-header-title) {
+.phone-shell:is([data-home-glass], [data-app=""]) :is(.modal-title, .modal-header-title) {
   font: var(--float-weight, 400) calc(var(--text-dialog) * var(--app-text-scale, 1))/var(--text-dialog-line) var(--float-art-serif);
   letter-spacing: var(--text-dialog-track);
 }

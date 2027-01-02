@@ -43,7 +43,7 @@ export function MemorySearchInput({ value, onCommit }: { value: string; onCommit
     };
 
     return (
-        <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "10px 12px", borderRadius: 14, background: "rgba(127,127,127,0.12)" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "0 12px", borderRadius: 14, background: "rgba(127,127,127,0.12)" }}>
             <Search size={15} strokeWidth={1.8} />
             <input
                 value={text}
@@ -54,10 +54,10 @@ export function MemorySearchInput({ value, onCommit }: { value: string; onCommit
                     timer.current = setTimeout(() => commit(next), MEMORY_SEARCH_DEBOUNCE_MS);
                 }}
                 placeholder="搜尋長期＋核心記憶，例如：青蘋果"
-                style={{ flex: 1, minWidth: 0, border: "none", outline: "none", background: "transparent", fontSize: "calc(var(--type-help) * var(--app-text-scale, 1))", color: "inherit" }}
+                style={{ flex: 1, minWidth: 0, minHeight: 44, border: "none", outline: "none", background: "transparent", fontSize: "calc(var(--type-help) * var(--app-text-scale, 1))", color: "inherit" }}
             />
             {text && (
-                <button aria-label="清除搜尋" onClick={() => { setText(""); commit(""); }} style={{ border: "none", background: "transparent", color: "inherit", display: "flex", alignItems: "center", justifyContent: "center", minWidth: 44, minHeight: 44, margin: "-12px -12px -12px -8px", padding: 0 }}>
+                <button aria-label="清除搜尋" onClick={() => { setText(""); commit(""); }} style={{ border: "none", background: "transparent", color: "inherit", display: "flex", alignItems: "center", justifyContent: "center", minWidth: 44, minHeight: 44, margin: "0 -12px 0 -8px", padding: 0 }}>
                     <X size={16} />
                 </button>
             )}

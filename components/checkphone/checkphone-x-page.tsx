@@ -145,12 +145,12 @@ function getInitial(name: string): string {
   return trimmed ? firstChar(trimmed).toUpperCase() : "X";
 }
 
-function getJoinLabel(joinedAt?: string): string {
+export function getJoinLabel(joinedAt?: string): string {
   if (!joinedAt?.trim()) return "";
   const value = joinedAt.trim();
   if (/^joined\s/i.test(value)) return value;
   const compact = value.replace(/加入/g, "").trim();
-  const cnMonth = compact.match(/^(\d{4})年\s*(\d{1,2})月/);
+  const cnMonth = compact.match(/^(\d{4})年\s*(\d{1,2})月/) ?? compact.match(/^(\d{4})-(\d{2})-\d{2}/);
   if (cnMonth) {
     const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
     const monthIndex = Math.max(0, Math.min(11, Number(cnMonth[2]) - 1));

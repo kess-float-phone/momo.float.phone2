@@ -2,6 +2,7 @@
 // Hot / latest sorting, floor replies, pagination, posting (requires login).
 "use client";
 
+import { BackIcon } from "@/components/ui/back-icon";
 import { firstChar } from "@/lib/first-char";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
@@ -139,11 +140,7 @@ export default function MusicCommentsPage({ songId, title, artist, coverUrl, res
         <div className="mcmt-page">
             {/* Header */}
             <div className="mcmt-nav">
-                <button className="music-player-close" onClick={onClose}>
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
-                        <path d="M15 19 8 12l7-7" />
-                    </svg>
-                </button>
+                <button aria-label="返回" className="music-player-close" onClick={onClose}><BackIcon /></button>
                 <b>評論</b>
                 {total > 0 && <span className="mcmt-total">({total.toLocaleString()})</span>}
             </div>

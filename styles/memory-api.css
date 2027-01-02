@@ -24,6 +24,7 @@
 .api-other-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-block: 6px; border-top: 1px solid var(--ui-hairline); }
 /* 直接跳到這一區時，標題不要被上面那排蓋住 */
 .ui-config-card.api-zone { gap: 4px; scroll-margin-top: calc(var(--page-header-safe-top, 48px) + var(--page-header-content-height, 54px) + 12px); }
+.ui-config-card.api-zone > :last-child > .api-other-row:last-child { padding-bottom: 0; }
 .api-zone-title { color: var(--c-text-title); font-size: calc(var(--type-body) * var(--app-text-scale, 1)); font-weight: var(--float-weight, 400); line-height: 1.25; }
 .api-zone-state { color: var(--c-text-title); font-size: calc(var(--type-help) * var(--app-text-scale, 1)); line-height: 1.5; overflow-wrap: anywhere; }
 .binding-option-note { display: block; font-size: calc(var(--type-help) * var(--app-text-scale, 1)); line-height: 1.5; opacity: .85; }

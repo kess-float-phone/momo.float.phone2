@@ -1,10 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { Info, ShieldAlert, Ruler } from "lucide-react";
+import { History, Info, ShieldAlert, Ruler } from "lucide-react";
 import { LineIcon } from "@/components/ui/feedback";
 import { ViewportLogViewer } from "../viewport-diagnostic";
-import { SettingRow } from "@/components/ui/setting-row";
+import { SettingIcon, SettingRow } from "@/components/ui/setting-row";
 import { CrashNotesSheet } from "./crash-notes-sheet";
 
 export function AboutDeclaration() {
@@ -40,13 +40,9 @@ export function AboutDeclaration() {
 
             <section className="settings-section">
                 <p className="settings-menu-section-title">相關資訊</p>
-                <button type="button" className="g-card min-h-11 flex-row items-center" onClick={() => setShowViewportLog(true)}>
-                    <Ruler size={20} className="shrink-0 text-[var(--c-icon-active)]" />
-                    <span className="menu-label flex-1">查看畫面量測紀錄</span>
-                    <span className="menu-desc !mt-0">底部白條時看這裡</span>
-                </button>
                 <div className="menu-group">
-                    <SettingRow className="settings-row" label="上次當掉前停在哪" desc="Float 突然整頁重開時看這裡" onClick={() => setShowCrashes(true)} />
+                    <SettingRow className="settings-row" icon={<SettingIcon kind="line" icon={Ruler} />} label="查看畫面量測紀錄" desc="底部白條時看這裡" onClick={() => setShowViewportLog(true)} />
+                    <SettingRow className="settings-row" icon={<SettingIcon kind="line" icon={History} />} label="上次當掉前停在哪" desc="Float 突然整頁重開時看這裡" onClick={() => setShowCrashes(true)} />
                 </div>
                 {showCrashes && <CrashNotesSheet onClose={() => setShowCrashes(false)} />}
                 {showViewportLog && <ViewportLogViewer onClose={() => setShowViewportLog(false)} />}

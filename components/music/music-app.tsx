@@ -485,17 +485,17 @@ export default function MusicApp({ onClose }: Props) {
                         <div className="music-now-bar-artist">{player.currentTrack.artist}</div>
                     </div>
                     <div className="music-now-bar-controls">
-                        <button className="music-now-bar-btn" onClick={(e) => { e.stopPropagation(); player.prev(); }}>
+                        <button aria-label="上一首" className="music-now-bar-btn" onClick={(e) => { e.stopPropagation(); player.prev(); }}>
                             <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z" /></svg>
                         </button>
-                        <button className="music-now-bar-btn" onClick={(e) => { e.stopPropagation(); player.togglePlay(); }}>
+                        <button aria-label={player.isPlaying ? "暫停" : "播放"} className="music-now-bar-btn" onClick={(e) => { e.stopPropagation(); player.togglePlay(); }}>
                             {player.isPlaying ? (
                                 <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6zm8 0h4v16h-4z" /></svg>
                             ) : (
                                 <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>
                             )}
                         </button>
-                        <button className="music-now-bar-btn" onClick={(e) => { e.stopPropagation(); player.next(); }}>
+                        <button aria-label="下一首" className="music-now-bar-btn" onClick={(e) => { e.stopPropagation(); player.next(); }}>
                             <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M6 18l8.5-6L6 6v12zm8.5 0h2V6h-2v12z" /></svg>
                         </button>
                     </div>
@@ -1814,7 +1814,7 @@ function MusicSettingsTab({ onBack, onSaved, onOpenCss }: { onBack: () => void; 
         <div className="music-settings">
             <div className="music-settings-header">
                 <h2>設定</h2>
-                <button className="music-settings-close" onClick={onBack}>
+                <button aria-label="關閉" className="music-settings-close" onClick={onBack}>
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
                 </button>
             </div>
@@ -2066,7 +2066,7 @@ function MusicCssEditor({ onClose, onSave }: { onClose: () => void; onSave: (css
         <div className="music-settings">
             <div className="music-settings-header">
                 <h2>自訂樣式</h2>
-                <button className="music-settings-close" onClick={onClose}>
+                <button aria-label="關閉" className="music-settings-close" onClick={onClose}>
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
                 </button>
             </div>
@@ -2096,7 +2096,7 @@ function MusicCssEditor({ onClose, onSave }: { onClose: () => void; onSave: (css
                       inputBorder: "var(--c-music-surface-solid, rgba(255,255,255,0.12))",
                       accent: "var(--c-music-accent, var(--c-icon-active))",
                     }} />
-                    <button className="music-settings-btn" onClick={() => setCss(MUSIC_CSS_EXAMPLE)}>示例</button>
+                    <button className="music-settings-btn" onClick={() => setCss(MUSIC_CSS_EXAMPLE)}>範例</button>
                     <button className="music-settings-btn" onClick={() => setCss("")}>清空</button>
                     <button className="music-settings-btn music-settings-btn-primary" onClick={handleSave}>儲存</button>
                 </div>

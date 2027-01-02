@@ -2100,6 +2100,7 @@
 .cocreate-backend-dialog {
   overflow: hidden;
 }
+.cocreate-archive-dialog.cocreate-backend-dialog:has(.cocreate-backend-item:last-child > details:not([open])) { padding-bottom: 8px; } /* 最後一列收著時自己有 44 高 */
 
 .cocreate-archive-dialog > :is(.cocreate-settings-scroll, .cocreate-cast-form, .cocreate-pending-list, .cocreate-backend-list) {
   flex: 0 1 auto;
@@ -2283,6 +2284,10 @@
   padding: 14px 0;
   border-bottom: 1px solid var(--cc-rule);
 }
+
+/* 最後一條下面就是彈窗底，不用再留一份 */
+.cocreate-pending-list article:last-child,
+.cocreate-backend-item:last-child { padding-bottom: 0; border-bottom: 0; }
 
 .cocreate-pending-item-head,
 .cocreate-backend-item-head {

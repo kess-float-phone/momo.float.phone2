@@ -900,7 +900,7 @@
 }
 
 .cp-prompt-modal-actions button {
-  padding: 10px 16px;
+  padding: 9px 16px 11px;
   background: rgba(17, 17, 17, 0.07);
   color: rgba(17, 17, 17, 0.74);
 }
@@ -2661,7 +2661,7 @@
   display: flex; align-items: center; justify-content: center;
 }
 .cp-dymo-tape {
-  background: #111; color: #fdfdfd; padding: 6px 16px;
+  background: #111; color: #fdfdfd; padding: 8px 16px 4px;
   font-family: ui-monospace, SFMono-Regular, "Cascadia Mono", Menlo, Consolas, "Courier New", monospace;
   font-size: calc(var(--type-note) * var(--app-text-scale, 1)); font-weight: var(--float-weight, 400); letter-spacing: 0.15em;
   box-shadow: 1px 2px 4px rgba(0,0,0,0.3), inset 0px 1px 1px rgba(255,255,255,0.15);
@@ -2702,7 +2702,7 @@
   .cp-folder-tab:hover { background: #dfdfe4; color: #444; }
 }
 .cp-folder-tab.active { 
-  background: #ffffff; color: #111; font-weight: var(--float-weight, 400); font-size: calc(var(--type-help) * var(--app-text-scale, 1));
+  background: #ffffff; color: #111; font-weight: var(--float-weight, 400);
   z-index: 2; box-shadow: 2px 4px 8px rgba(0,0,0,0.12); 
 }
 
@@ -4979,7 +4979,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   font-style: normal;
   font-size: calc(var(--type-note) * var(--app-text-scale, 1));
   letter-spacing: 0.05em;
-  color: #999999;
+  color: var(--cph-text, #6b7075);
 }
 
 .cp-photos-scroll {
@@ -5083,10 +5083,11 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   border: 1px solid #eeeeee;
   background: #ffffff;
   border-radius: 999px;
-  padding: 8px 16px;
-  color: #666666;
+  padding: 9px 15px 7px;
+  color: #5c5c5c;
   font-size: calc(var(--type-note) * var(--app-text-scale, 1));
   font-weight: var(--float-weight, 400);
+  text-indent: 0.1em;
   letter-spacing: 0.1em;
   text-transform: uppercase;
   cursor: pointer;
@@ -5317,7 +5318,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   font-size: calc(var(--type-note) * var(--app-text-scale, 1));
   letter-spacing: 0.25em;
   text-transform: uppercase;
-  color: #999999;
+  color: var(--cph-text, #6b7075);
 }
 
 .cp-photo-album-meta h4 {
@@ -5348,7 +5349,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   font-size: calc(var(--type-note) * var(--app-text-scale, 1));
   letter-spacing: 0.2em;
   text-transform: uppercase;
-  color: #999999;
+  color: var(--cph-text, #6b7075);
   margin-bottom: 4px;
 }
 
@@ -5458,7 +5459,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   font-size: calc(var(--type-note) * var(--app-text-scale, 1));
   letter-spacing: 0.25em;
   text-transform: uppercase;
-  color: #999999;
+  color: var(--cph-text, #6b7075);
 }
 
 .cp-photo-detail-meta h3 {
@@ -6095,7 +6096,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 .cp-xhs-header-title {
   font-size: calc(var(--type-body) * var(--app-text-scale, 1));
   font-weight: var(--float-weight, 400);
-  color: #999999; /* 未選中狀態顏色 */
+  color: var(--cph-text, #6b7075); /* 未選中狀態顏色 */
   line-height: 1;
   position: relative;
   cursor: pointer;
@@ -6433,7 +6434,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   align-items: center;
   justify-content: space-between;
   font-size: calc(var(--type-help) * var(--app-text-scale, 1));
-  color: #999999;
+  color: var(--cph-text, #6b7075);
 }
 
 .cp-xhs-note-author {
@@ -6503,7 +6504,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 
 .cp-xhs-panel-head span {
   font-size: calc(var(--type-note) * var(--app-text-scale, 1));
-  color: #999999;
+  color: var(--cph-text, #6b7075);
 }
 
 .cp-xhs-message-overview {
@@ -7235,7 +7236,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 .cp-xhs-tab {
   border: none;
   background: transparent;
-  color: #999999; /* 未選中灰色 */
+  color: var(--cph-text, #6b7075); /* 未選中灰色 */
   padding: 8px 0;
   display: flex;
   flex-direction: column;
@@ -7419,7 +7420,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 
 .cp-xhs-note-detail-time {
   font-size: calc(var(--type-note) * var(--app-text-scale, 1));
-  color: #999999;
+  color: var(--cph-text, #6b7075);
   margin-bottom: 16px;
 }
 
@@ -7479,7 +7480,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   display: block;
   font-size: calc(var(--type-help) * var(--app-text-scale, 1));
   font-weight: 400;
-  color: #999999;
+  color: var(--cph-text, #6b7075);
   margin-bottom: 4px;
 }
 
@@ -7519,7 +7520,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   align-items: center;
   padding: 0 16px;
   font-size: calc(14px*var(--app-text-scale,1));
-  color: #999999;
+  color: var(--cph-text, #6b7075);
   gap: 6px; /* 圖示和文字間距 */
 }
 
@@ -7862,7 +7863,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   grid-template-columns: minmax(0, 1fr) 48px 48px 48px;
   align-items: center;
   gap: 8px;
-  padding: 10px 14px calc(var(--home-bar, 0px) + 12px);
+  padding: 10px 14px max(12px, var(--cp-bottom));
   background: #000000;
 }
 
@@ -8484,7 +8485,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   column-gap: 14px;
   row-gap: 28px;
-  padding: 6px 4px 12px;
+  padding: 6px 4px 2px;
   position: relative;
   overflow: hidden;
   background-image: repeating-linear-gradient(
@@ -8813,7 +8814,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 
 .cp-reading-book-body span {
   font-size: calc(var(--type-note) * var(--app-text-scale, 1));
-  color: #999;
+  color: var(--cph-text, #6b7075);
 }
 
 .cp-reading-book-card--shelf .cp-reading-book-body span {
@@ -8930,7 +8931,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   font-size: calc(var(--type-note) * var(--app-text-scale, 1));
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #999;
+  color: var(--cph-text, #6b7075);
   font-style: normal;
 }
 
@@ -8949,7 +8950,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 .cp-reading-tab {
   border: none;
   background: transparent;
-  color: #999;
+  color: var(--cph-text, #6b7075);
   padding: 6px 0 4px;
   display: flex;
   flex-direction: column;
@@ -8980,7 +8981,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   font-size: calc(var(--type-note) * var(--app-text-scale, 1));
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: #999;
+  color: var(--cph-text, #6b7075);
   margin-bottom: 8px;
 }
 
@@ -9023,7 +9024,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   font-size: calc(var(--type-note) * var(--app-text-scale, 1));
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: #999;
+  color: var(--cph-text, #6b7075);
 }
 
 .cp-reading-related-card {
@@ -9136,7 +9137,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   display: block;
   margin-bottom: 6px;
   font-size: calc(var(--type-note) * var(--app-text-scale, 1));
-  color: #999;
+  color: var(--cph-text, #6b7075);
 }
 
 .cp-reading-book-modal-title h3 {
@@ -11636,7 +11637,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 .cp-douban-appbar .cp-appbar-actions {
   display: flex;
   align-items: center;
-  gap: 3px;
+  gap: 10px;
 }
 
 .cp-douban-header-stack {
@@ -11749,7 +11750,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 .cp-douban-profile-copy span {
   display: block;
   margin-top: 8px;
-  color: #999999;
+  color: var(--cph-text, #6b7075);
   font-size: calc(var(--type-note) * var(--app-text-scale, 1));
   line-height: 1.3;
 }
@@ -11782,7 +11783,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 
 .cp-douban-profile-stats strong {
   margin-left: 5px;
-  color: #1aae3a;
+  color: color-mix(in srgb, #1aae3a 62%, var(--cph-ink, #20282c));
   font-size: calc(var(--type-body) * var(--app-text-scale, 1));
   font-weight: var(--float-weight, 400);
 }
@@ -11793,7 +11794,9 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   z-index: 2;
   display: grid;
   grid-template-columns: repeat(4, 1fr);
+  flex: none;
   height: 48px;
+  padding-top: 1px;
   border-bottom: 1px solid #eeeeee;
   background: #ffffff;
 }
@@ -11808,7 +11811,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 }
 
 .cp-douban-top-tabs span.is-active {
-  color: #20a63a;
+  color: #147a28;
   font-weight: var(--float-weight, 400);
 }
 
@@ -11854,7 +11857,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   align-items: center;
   gap: 8px;
   min-height: 20px;
-  color: #999999;
+  color: var(--cph-text, #6b7075);
 }
 
 .cp-douban-activity-label {
@@ -11873,7 +11876,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 
 .cp-douban-activity-label span,
 .cp-douban-activity-head time {
-  color: #999999;
+  color: var(--cph-text, #6b7075);
   font-size: calc(var(--type-note) * var(--app-text-scale, 1));
   white-space: nowrap;
 }
@@ -12076,7 +12079,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 .cp-telegram-list-actions {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 12px;
   min-height: 40px;
   padding: 0 10px;
   border-radius: 999px;
@@ -12252,6 +12255,9 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   gap: 5px;
 }
 
+.cp-telegram-filter, .cp-telegram-thread-avatar:not(:has(> svg)) { padding-top: 3.5px; line-height: 1.4; } /* 這套字偏高，往下帶到正中間 */
+.cp-telegram-filter { padding-top: 1px; }
+
 .cp-telegram-filter.is-active {
   color: #0a0a0a;
   background: #eef0f2;
@@ -12264,7 +12270,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   place-items: center;
   border-radius: 999px;
   background: #d7d9df;
-  color: #767b85;
+  color: #50555e;
   font-size: calc(var(--type-note) * var(--app-text-scale, 1));
   font-style: normal;
 }
@@ -13467,7 +13473,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 .cp-col-row p {
   margin: 0;
   font-size: calc(var(--type-help) * var(--app-text-scale, 1));
-  color: #999;
+  color: var(--cph-text, #6b7075);
   line-height: 1.6;
 }
 
@@ -13564,7 +13570,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   flex-direction: column;
   text-align: center;
   gap: 8px;
-  color: #999;
+  color: var(--cph-text, #6b7075);
 }
 
 .cp-takeout-status p {
@@ -13597,9 +13603,9 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 
 .cp-takeout-tabs {
   display: flex;
-  gap: 16px;
+  gap: 12px;
   margin: 0;
-  padding: 10px 4px 4px;
+  padding: 2px 4px 0;
   overflow-x: auto;
 }
 
@@ -13611,7 +13617,8 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   appearance: none;
   border: 0;
   min-width: 0;
-  padding: 4px 2px;
+  min-height: 44px;
+  padding: 4px 4px;
   background: transparent;
   color: #666;
   font-size: calc(var(--type-help) * var(--app-text-scale, 1));
@@ -13632,7 +13639,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 .cp-takeout-tab.is-active::after {
   content: '';
   position: absolute;
-  bottom: -2px;
+  bottom: 5px;
   left: 50%;
   transform: translateX(-50%);
   width: 20px;
@@ -13731,7 +13738,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 
 .cp-takeout-order-time {
   font-size: calc(var(--type-note) * var(--app-text-scale, 1));
-  color: #999;
+  color: var(--cph-text, #6b7075);
 }
 
 .cp-takeout-order-actions {
@@ -13751,7 +13758,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 
 .cp-takeout-btn-primary {
   border-color: #ffb000;
-  color: #ff6a00;
+  color: #b84300;
 }
 
 .cp-takeout-detail-backdrop {
@@ -13862,7 +13869,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 
 .cp-takeout-detail-item-qty {
   font-size: calc(var(--type-note) * var(--app-text-scale, 1));
-  color: #999;
+  color: var(--cph-text, #6b7075);
 }
 
 .cp-takeout-detail-item-price {
@@ -14161,6 +14168,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   line-height: 1.2;
   font-weight: var(--float-weight, 400);
   letter-spacing: 0.12em;
+  text-indent: 0.12em;
 }
 
 .cp-steam-profile-name-row {
@@ -14255,8 +14263,8 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 /* TABS — underline style */
 .cp-steam-tabs {
   display: flex;
-  gap: 24px;
-  margin: 18px 2px 14px;
+  gap: 16px;
+  margin: 16px -2px 12px;
   padding: 0;
   border-radius: 0;
   background: transparent;
@@ -14268,8 +14276,9 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   appearance: none;
   flex: 0 0 auto;
   border: 0;
-  min-height: 38px;
-  padding: 10px 0;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 10px 4px;
   border-radius: 0;
   background: transparent;
   color: rgba(218, 228, 245, 0.4);
@@ -14414,6 +14423,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 }
 
 .cp-steam-card-genre {
+  text-align: center;
   flex: 0 0 auto;
   max-width: 86px;
   overflow: hidden;
@@ -15045,7 +15055,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 .cp-youtube-actions {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 13px;
   margin-left: auto;
 }
 
@@ -15068,13 +15078,6 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   color: #666;
 }
 
-.cp-youtube-refresh-action {
-  margin-right: 5px;
-}
-
-.cp-youtube-clear-action > svg {
-  transform: translateX(-7px);
-}
 
 .cp-youtube-avatar-button {
   display: grid;
@@ -16378,7 +16381,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 .cp-reddit-top-actions {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
 }
 
 .cp-reddit-top-actions button,
@@ -17015,7 +17018,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 .cp-instagram-appbar .cp-appbar-actions {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 10px;
 }
 
 .cp-instagram-header-stack {
@@ -17590,8 +17593,9 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 .cp-instagram-comment-avatar {
   width: 34px;
   height: 34px;
+  padding-top: 2px;
   background: #d9dce2;
-  color: #5f6671;
+  color: #50565f;
 }
 
 .cp-instagram-comment-main p {
@@ -17666,7 +17670,7 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
   width: 38px;
   height: 38px;
   background: #eef0f4;
-  color: #8b929c;
+  color: #646b75;
 }
 
 .cp-instagram-comment-input span {
@@ -18799,11 +18803,9 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 :where(.cp-fullscreen-simulator :is(header, [class*="appbar"], [class*="topbar"], .cp-floating-controls) :is(button, [role="button"], a[href]):not([data-cp-deco]), .cp-history-btn)::after {
   content: "";
   position: absolute;
-  top: 50%;
-  left: 50%;
+  inset: min(0px, calc((100% - 44px) / 2));
   width: max(100%, 44px);
   height: max(100%, 44px);
-  transform: translate(-50%, -50%);
   z-index: 1;
 }
 
@@ -18860,5 +18862,5 @@ html[data-float-theme="dark"][data-float-dark] .cp-shopping-module {
 /* 遊戲名優先，類型標籤先縮 */
 .cp-steam-card-head > .cp-steam-card-genre {
   flex: 0 100 auto;
-  min-width: 44px;
+  min-width: 50px;
 }

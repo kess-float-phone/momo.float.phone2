@@ -282,7 +282,7 @@ export function CheckPhoneNotesPage({
                   style={{
                     marginBottom: "20px",
                     background: "#fff",
-                    padding: "20px 18px 30px",
+                    padding: "20px 18px 22px",
                     borderRadius: "16px",
                     boxShadow: "0 10px 30px rgba(60, 45, 20, 0.075)",
                     border: "1px solid #f9f9f9",

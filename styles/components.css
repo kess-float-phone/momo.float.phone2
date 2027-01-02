@@ -101,6 +101,7 @@
 
 .modal-title {
   font-size: calc(var(--text-dialog) * var(--app-text-scale, 1));
+  line-height: var(--text-dialog-line);
   font-weight: var(--float-weight, 400);
   color: var(--c-text-title);
   margin: 0;
@@ -759,6 +760,7 @@ input[type="checkbox"].float-check.float-check:checked {
   gap: 4px;
   padding: 6px 8px;
 }
+.binding-picker-header > :first-child { justify-self: start; }
 .binding-picker-header > :last-child { justify-self: end; white-space: nowrap; }
 
 .binding-picker-title {
@@ -796,7 +798,7 @@ input[type="checkbox"].float-check.float-check:checked {
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
-  padding: 10px 14px;
+  padding: 10px 14px 0;
 }
 
 .binding-mode-block {
@@ -843,6 +845,7 @@ input[type="checkbox"].float-check.float-check:checked {
   padding-bottom: 16px;
 }
 
+.binding-sheet-option > .menu-desc { translate: 0 -1px; }
 .binding-sheet-option {
   width: 100%;
   min-height: 44px;
@@ -1004,7 +1007,7 @@ input[type="checkbox"].float-check.float-check:checked {
   box-shadow: 0 4px 14px color-mix(in srgb, var(--c-success) 35%, transparent), inset 0 1px 1px rgba(255,255,255,0.15);
 }
 .ui-btn-danger {
-  background: var(--c-danger);
+  background: oklch(from var(--c-danger) min(l, .55) c h); /* 白字要讀得到：太亮的紅（深色的粉紅）壓深，色相不變 */
   color: white;
   box-shadow: 0 4px 14px color-mix(in srgb, var(--c-danger) 35%, transparent), inset 0 1px 1px rgba(255,255,255,0.15);
 }
@@ -1409,7 +1412,7 @@ input[type="checkbox"].float-check.float-check:checked {
 .page-title {
   font-size: calc(var(--text-page) * var(--app-text-scale, 1));
   font-weight: var(--float-weight, 400);
-  text-align: center;
+  text-align: center; text-wrap: balance;
   color: var(--c-text-title);
   letter-spacing: var(--text-page-track); text-indent: var(--text-page-track);
 }
@@ -2047,14 +2050,14 @@ input[type="checkbox"].float-check.float-check:checked {
   cursor: grab;
   pointer-events: auto;
   touch-action: none;
-  transform: scale(0.75);
+  transform: scale(0.79);
   animation: prompt-float-idle 3s ease-in-out infinite;
   transition: transform 360ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 200ms ease;
 }
 
 @keyframes prompt-float-idle {
-  0%, 100% { transform: scale(0.75); }
-  50% { transform: scale(0.78); }
+  0%, 100% { transform: scale(0.79); }
+  50% { transform: scale(0.82); }
 }
 
 .prompt-viewer-float-button[data-positioned] {
@@ -2376,7 +2379,7 @@ input[type="checkbox"].float-check.float-check:checked {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 14px 14px 10px;
+  padding: 14px 6px 4px 14px; /* ✕ 自己外圍有 8，畫出來的線才跟下面的框對齊 */
 }
 
 .quick-action-title {
@@ -2429,13 +2432,15 @@ input[type="checkbox"].float-check.float-check:checked {
 .quick-action-body {
   min-height: 0;
   overflow-y: auto;
-  padding: 0 14px 14px;
+  padding: 6px 14px 14px; /* 上面 6：分頁鈕往上多按得到的那一截不會被捲動區切掉 */
   display: flex;
   flex-direction: column;
   gap: 12px;
 }
 
 .quick-action-tabs {
+  position: relative;
+  z-index: 1;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 3px;
@@ -2455,7 +2460,6 @@ input[type="checkbox"].float-check.float-check:checked {
   font-weight: var(--float-weight, 400);
   transition: background 160ms ease, color 160ms ease, transform 120ms ease;
 }
-.quick-action-tabs button::after { content: ""; position: absolute; inset: -6px 0; }
 
 .quick-action-tabs button[data-active="true"] {
   color: var(--c-text-title);
@@ -2577,7 +2581,7 @@ button.quick-action-select-shell > span {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 9px 2px;
+  padding: 10px 2px 8px;
   border: none;
   border-bottom: 1px solid var(--qa-line);
   color: var(--c-text-title);
@@ -2600,12 +2604,16 @@ button.quick-action-select-shell > span {
   color: var(--c-icon-active);
 }
 
-/* 分組列：組名在左，選了幾本在右 */
+/* 分組列：組名在左，選了幾本在右。右邊太長就折行，不能把整列撐出卡片、把組名擠沒 */
 .quick-action-group > span { flex: 1 1 auto; }
 .quick-action-group small {
-  flex: 0 0 auto;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 70%;
   display: flex;
-  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 2px 8px;
   color: var(--qa-soft);
   font-size: calc(var(--type-note) * var(--app-text-scale, 1));
   font-weight: var(--float-weight, 400);
@@ -2621,7 +2629,7 @@ button.quick-action-select-shell > span {
 .quick-action-clear-btn {
   position: relative;
   min-height: 30px;
-  padding: 0 10px;
+  padding: 2px 10px 0;
   border: none;
   border-radius: 999px;
   color: var(--c-icon-active);
@@ -3082,7 +3090,7 @@ button.quick-action-select-shell > span {
   gap: 24px;
 }
 
-.data-management-menu .data-cleanup-section {
+.data-management-menu.data-management-menu .data-cleanup-section { padding-bottom: 0;
   gap: 12px;
 }
 
@@ -4275,6 +4283,9 @@ button.quick-action-select-shell > span {
 /* 列裡的下拉：看起來只有字，按得到整列的高度 */
 .menu-right select:not(.ui-select) { min-height: var(--tap); font-size: calc(var(--text-hint) * var(--app-text-scale, 1)); }
 
+/* 最右邊的東西後面沒有箭頭：不留箭頭前的那一格 */
+.menu-right > .mr-1:last-child { margin-right: 0; }
+
 .menu-right {
   display: flex;
   justify-content: flex-end;
@@ -4286,7 +4297,7 @@ button.quick-action-select-shell > span {
 
 .menu-group-title {
   margin: 0;
-  padding: 13px 16px 3px;
+  padding: 15px 16px 3px;
   color: var(--c-text-title);
   font-size: calc(var(--text-section) * var(--app-text-scale, 1));
   line-height: var(--text-section-line);
@@ -4309,6 +4320,7 @@ button.quick-action-select-shell > span {
   line-height: var(--text-hint-line);
   letter-spacing: var(--text-hint-track);
 }
+.menu-group-desc.mx-2 { width: fit-content; margin-inline: 8px; }
 
 /* ── 全域性聊天資訊 → 提示音 ── */
 
@@ -4626,7 +4638,8 @@ button.quick-action-select-shell > span {
    ══════════════════════════════════════════ */
 
 /* 「＋ 新增」這類按鈕：＋ 的圖示框左邊自帶留白，整組看起來會偏右 1px 多，往回收（只有字和 ＋ 一起的按鈕，純圖示的不是這幾種） */
-:is(.ui-btn, .settings-pill, .mem-select-btn, .screen-fx-add-btn, .mem-entry-add-btn, .mem-empty-add-btn, .vb-pill, .cocreate-pending-actions button, .qa-drawer-new) > svg:is(.lucide-plus, .lucide-x):first-child { margin-inline-start: -2px; }
+:is(.ui-btn, .settings-pill, .mem-select-btn, .screen-fx-add-btn, .mem-entry-add-btn, .mem-empty-add-btn, .vb-pill, .cocreate-pending-actions button, .qa-drawer-new, .wallet-add-card) > svg:is(.lucide-plus, .lucide-x):first-child,
+:is(.wallet-balance-action, .wallet-bank-action) > svg:first-child { margin-inline-start: -2px; }
 .ui-btn > svg.lucide-play:first-child { margin-inline-start: -1px; }
 
 /* ── Link Button ── */
@@ -5590,7 +5603,7 @@ button.quick-action-select-shell > span {
 .mem-picker-chips .ui-chip > span { white-space: normal; overflow-wrap: anywhere; text-align: left; }
 .mem-picker-chips .ui-chip[data-selected] { color: var(--c-text-title); border-color: var(--c-icon-active); background: var(--ui-press); }
 .mem-picker-chips .ui-avatar { flex: none; color: var(--c-text-title); background: color-mix(in srgb,var(--ui-sky) 22%,var(--c-panel)); }
-.mem-picker-action { display: grid; margin: 20px 0; }
+.mem-picker-action { display: grid; margin: 20px 9px; }
 
 .mem-picker-footer {
   display: flex;
@@ -5833,13 +5846,22 @@ button.quick-action-select-shell > span {
   flex-shrink: 0;
 }
 
+/* 一條：字在左，右邊的小圖示隔開 20，每顆都按得到 44 */
+.mem-cog-row { display: flex; align-items: center; gap: 23px; min-height: 36px; }
+.mem-cog-row > .tap-44-lg::after { inset: -11px; }
+.mem-profile-card, .memory-report-card:has(.mem-cog-row) { padding-bottom: 6px; } /* 最後一列自己有留白 */
+
+/* 一條記憶右邊的編輯、刪除：隔開一點，兩顆都按得到 44 */
+.mem-report-actions > button + button, .mem-report-actions + button { margin-left: 15px; }
+.mem-report-actions > button + .mem-entry-menu-wrap { margin-left: 13px; }
+
 .mem-origin-badge {
   display: inline-flex;
   align-items: center;
   height: 18px;
-  padding: 0 7px;
+  padding: 0 7px 1.5px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--c-text) 12%, transparent);
+  background: color-mix(in srgb, var(--c-text) 10%, transparent);
   color: var(--c-text);
   font-size: calc(var(--type-note)*var(--app-text-scale,1));
   font-weight: var(--float-weight, 400);
@@ -6946,7 +6968,7 @@ button.quick-action-select-shell > span {
   align-items: center;
   gap: 8px;
   margin-top: 8px;
-  padding: 6px 6px 6px 14px;
+  padding: 6px 0 6px 14px;
   border-radius: 22px;
   border: 1px solid var(--c-panel-border);
   background: var(--c-panel);
@@ -7079,6 +7101,7 @@ button.quick-action-select-shell > span {
 .tap-44:not(.absolute):not(.fixed) { position: relative; }
 .tap-44::after { content: ""; position: absolute; inset: -5px; }
 .tap-44-lg::after { inset: -10px; }
+.tap-44-xl::after { inset: -13px; }
 
 /* 內建頁面的頂欄：用天空最上緣的顏色當底，平常看不出有底，內容捲上來時又不會跟標題疊在一起；
    iPhone 狀態列取色讀不到桌布圖，也靠這個顏色接起來。自訂桌布沒有固定顏色，改用頁面底色。 */
@@ -7167,7 +7190,7 @@ body:has(.phone-wallpaper[data-custom]) { --system-header: linear-gradient(var(-
     background: var(--c-icon-active);
   }
   .system-primary { min-height: 42px; padding: 0 22px; }
-  :is(.ui-btn-danger,.music-settings-btn-danger,.rb-btn.danger,.app-market-danger,.ledger-del[data-armed="1"]) { color: color-mix(in srgb, var(--c-danger) 78%, var(--c-text-title)); background: var(--c-panel); }
+  :is(.ui-btn-danger,.music-settings-btn-danger,.rb-btn.danger,.app-market-danger,.ledger-del[data-armed="1"]) { color: color-mix(in srgb, var(--c-danger) 70%, var(--c-text-title)); background: var(--c-panel); }
   .ui-toggle { background: color-mix(in srgb,var(--c-icon) 55%,var(--c-input)); }
   .ui-toggle[data-checked] { background: var(--c-icon-active); }
   .ui-toggle-knob { background: var(--c-panel); }
@@ -7224,17 +7247,23 @@ body:has(.phone-wallpaper[data-custom]) { --system-header: linear-gradient(var(-
 
 /* ── 按得到的範圍 ──
    看起來比 44px 小的按鈕，透明外框往四邊撐到 44px；本來就夠大的那一邊不動。
+   本來就是 absolute 的（表情的刪除鈕）只加在第二串，不然會被改成 relative 跑掉。
    新的小按鈕把名字加進來就好，不要各自寫一份 ::after（scripts/qa/ui/ui-audit.cjs 會真的去點）。 */
 :where(.ui-toggle, .settings-pill, .ui-link-btn, .toolbox-tap, .modal-header-btn, .error-settings-link, .text-link, .data-module-chip, .mini-app-btn,
   .screen-fx-tabs button, .screen-fx-pill-btn, .screen-fx-add-btn, .screen-fx-reset-link, .am-list-action button, .game-modal-actions button, .cp-black-market-modal-actions button, .game-soft-pill-button,
   .rb-freq button, .rb-wiz-dot, .story-shelf-head button, .wb-categories button, .wb-float-close, .wb-modal-tabs button, .wb-modal-btn,
-  .xhs-sheet-close-btn, .xhs-confirm-actions button, .cp-xhs-detail-follow, .cp-xhs-detail-back, .cp-xhs-detail-share, .xhs-delete-note-btn, .xhs-comment-text-actions button, .xhs-comment-vote-btn, .xhs-reply-target button, .xhs-load-comments-btn, .xhs-placeholder-actions button, .xhs-empty-generate-btn, .ui-btn:where(:not([data-call-art] *)), .chat-list-tab, .rh-btn, .rh-key-link, .rh-profile-nickname, .rh-upload, .ac-reset, .ac-save, .ac-shortcut, .ac-add-wallpaper, .app-market-sheet-head button, .cap-btn, .cp-xhs-action-btn) { position: relative; }
+  .xhs-sheet-close-btn, .xhs-confirm-actions button, .cp-xhs-detail-follow, .cp-xhs-detail-back, .cp-xhs-detail-share, .xhs-delete-note-btn, .xhs-comment-text-actions button, .xhs-comment-vote-btn, .xhs-reply-target button, .xhs-load-comments-btn, .xhs-placeholder-actions button, .xhs-empty-generate-btn, .ui-btn:where(:not([data-call-art] *)), .music-player-close, .music-settings-close, .music-playlist-picker-close, .music-now-bar-btn, .mp-top-btn, .mp-ctrl-side, .mp-social-btn, .mp-artist, .music-bg-mode, .music-settings-btn, .cp-folder-tab, .cp-photo-overview-tab, .cp-black-market-modal-head button, .is-actions button, .theme-preset-btn, .feed-comment-icon-button, .compose-header-icon, .moment-art-write, .moments-menu-signature, .feed-comment-modal-cancel, .feed-comment-modal-send, .chat-list-tab, .rh-btn, .rh-key-link, .rh-profile-nickname, .rh-upload, .ac-reset, .ac-save, .ac-shortcut, .ac-add-wallpaper, .app-market-sheet-head button, .cap-btn, .ui-chip, .wallet-balance-action, .wallet-add-card, .rw-tone-x, .mem-entry-menu-btn, .mem-report-actions button, button.mem-origin-badge, .msfb-btn, .diary-write-btn, .quick-action-tabs button, .wb-setting-toggle, .wb-theme-btn, .reading-bottom-avatar, .reading-chat-float-close, .reading-chat-float-trigger, .reading-footer-text-btn, .reading-retry-btn, .mp-glass .system-primary,
+  .cp-instagram-nav-btn, .qa-drawer-item-more, .qa-msg-action, .qa-rename-actions button, .qa-sheet-btn, .cp-prompt-modal-actions button, .cp-prompt-modal-head button, .cp-reddit-top-actions button, .cp-reddit-back-button, .cp-telegram-list-actions button, .cp-telegram-filter, .cp-douban-nav-btn, .cp-instagram-nav-btn, .cp-reading-book-modal-close, .cp-x-glass-button, .cp-youtube-icon-button, .cp-youtube-section-heading, .calendar-agenda-timeline, .calendar-day-jump, .vb-spread-row button, .story-inline-edit-btn, .cp-xhs-action-btn) { position: relative; }
 :is(.ui-toggle, .settings-pill, .ui-link-btn, .toolbox-tap, .modal-header-btn, .error-settings-link, .text-link, .data-module-chip, .mini-app-btn,
   .screen-fx-tabs button, .screen-fx-pill-btn, .screen-fx-add-btn, .screen-fx-reset-link, .am-list-action button, .game-modal-actions button, .cp-black-market-modal-actions button, .game-soft-pill-button,
   .rb-freq button, .rb-wiz-dot, .story-shelf-head button, .wb-categories button, .wb-float-close, .wb-modal-tabs button, .wb-modal-btn,
-  .xhs-sheet-close-btn, .xhs-confirm-actions button, .cp-xhs-detail-follow, .cp-xhs-detail-back, .cp-xhs-detail-share, .xhs-delete-note-btn, .xhs-comment-text-actions button, .xhs-comment-vote-btn, .xhs-reply-target button, .xhs-load-comments-btn, .xhs-placeholder-actions button, .xhs-empty-generate-btn, .ui-btn:where(:not([data-call-art] *)), .chat-list-tab, .rh-btn, .rh-key-link, .rh-profile-nickname, .rh-upload, .ac-reset, .ac-save, .ac-shortcut, .ac-add-wallpaper, .app-market-sheet-head button, .cap-btn, .cp-xhs-action-btn)::after { content: ""; position: absolute; inset: min(0px, calc((100% - var(--tap)) / 2)); }
+  .xhs-sheet-close-btn, .xhs-confirm-actions button, .cp-xhs-detail-follow, .cp-xhs-detail-back, .cp-xhs-detail-share, .xhs-delete-note-btn, .xhs-comment-text-actions button, .xhs-comment-vote-btn, .xhs-reply-target button, .xhs-load-comments-btn, .xhs-placeholder-actions button, .xhs-empty-generate-btn, .ui-btn:where(:not([data-call-art] *)), .music-player-close, .music-settings-close, .music-playlist-picker-close, .music-now-bar-btn, .mp-top-btn, .mp-ctrl-side, .mp-social-btn, .mp-artist, .music-bg-mode, .music-settings-btn, .cp-folder-tab, .cp-photo-overview-tab, .cp-black-market-modal-head button, .is-actions button, .theme-preset-btn, .feed-comment-icon-button, .compose-header-icon, .moment-art-write, .moments-menu-signature, .feed-comment-modal-cancel, .feed-comment-modal-send, .chat-list-tab, .rh-btn, .rh-key-link, .rh-profile-nickname, .rh-upload, .ac-reset, .ac-save, .ac-shortcut, .ac-add-wallpaper, .app-market-sheet-head button, .cap-btn, .ui-chip, .sticker-bin, .wallet-balance-action, .wallet-add-card, .rw-tone-x, .mem-entry-menu-btn, .mem-report-actions button, button.mem-origin-badge, .msfb-btn, .diary-write-btn, .quick-action-tabs button, .wb-setting-toggle, .wb-theme-btn, .reading-bottom-avatar, .reading-chat-float-close, .reading-chat-float-trigger, .reading-footer-text-btn, .reading-retry-btn, .mp-glass .system-primary,
+  .cp-instagram-nav-btn, .qa-drawer-item-more, .qa-msg-action, .qa-rename-actions button, .qa-sheet-btn, .cp-prompt-modal-actions button, .cp-prompt-modal-head button, .cp-reddit-top-actions button, .cp-reddit-back-button, .cp-telegram-list-actions button, .cp-telegram-filter, .cp-douban-nav-btn, .cp-instagram-nav-btn, .cp-reading-book-modal-close, .cp-x-glass-button, .cp-youtube-icon-button, .cp-youtube-section-heading, .calendar-agenda-timeline, .calendar-day-jump, .vb-spread-row button, .story-inline-edit-btn, .cp-xhs-action-btn)::after { content: ""; position: absolute; inset: min(0px, calc((100% - var(--tap)) / 2)); }
+/* 貼在格子右上角的刪除：格子會裁掉外面，往裡面多撐一點 */
+.sticker-bin::after { inset: -6px -6px -14px -14px; }
 /* 各 App 自己畫的彈窗，底部按鈕跟共用彈窗一樣高；顏色、圓角、字體照各 App。:not(#_) 只是讓它蓋過各頁自己寫的高度 */
 :is(.xhs-confirm-actions, .wb-modal-actions, .cp-black-market-modal-actions, .game-modal-actions, .rh-dialog-footer) > button:not(#_) { height: auto; min-height: var(--btn-small); padding-block: 2.5px 3.5px; }
+.rh-dialog-footer > button:not(#_) { padding-block: 3.2px 2.8px; }
 /* 這幾列下面緊接著卡片或說明，讓按鈕的外框壓在上面 */
 :is(.settings-section-head, .modal-footer, .api-zone-head, .mem-api-actions, .chat-list-tabs, .xhs-comment-actions, .rh-masthead) { position: relative; z-index: 2; }
 
@@ -7248,4 +7277,4 @@ body:has(.phone-wallpaper[data-custom]) { --system-header: linear-gradient(var(-
 .text-link:disabled { opacity: .4; }
 
 /* 沒有照片、只放一個字的頭像：字型上面的留白比下面多，往上收一點才在圓的正中間 */
-:is(.ui-avatar, .strategy-face, .chat-contact-avatar-fallback, .game-workshop-profile-avatar):not(:has(img, svg)) { line-height: 1; padding-bottom: .1em; }
+:is(.ui-avatar, .strategy-face, .chat-contact-avatar-fallback, .game-workshop-profile-avatar, .cph-face, .vb-avatar, .interview-avatar, .threads-avatar-fallback):not(:has(img, svg)) { line-height: 1; padding-bottom: .1em; }

@@ -215,7 +215,7 @@
 }
 :where([data-float-theme="dark"][data-float-dark="app"]) .gh-case-cover {
   background: #242c31;
-  margin: calc(14 * var(--u)) calc(16 * var(--u)) calc(16 * var(--u)) calc(11 * var(--u));
+  margin: calc(16 * var(--u)) calc(16 * var(--u)) calc(18 * var(--u)) calc(11 * var(--u));
 }
 :where([data-float-theme="dark"][data-float-dark="app"]) .gh-case-cover::after {
   background:
@@ -681,7 +681,8 @@
   color: var(--gh-ink);
 }
 .game-hub-root .game-modal-card { padding: var(--dialog-pad); }
-.game-hub-root .game-modal-card .game-modal-head { margin-bottom: 16px; align-items: center; }
+.game-hub-root .game-modal-card .game-modal-head { margin: -12px -14px 8px 0; align-items: center; } /* 關閉的圖示對齊內容右緣，按得到的範圍往外 */
+.game-hub-root .game-modal-card--collection-picker .game-modal-head { margin-top: 0; }
 .game-hub-root .game-modal-card .game-modal-head span {
   color: var(--gh-action);
   background: none;

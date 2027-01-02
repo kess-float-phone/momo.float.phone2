@@ -1,0 +1,228 @@
+# 介面驗收覆蓋清單
+
+由 `node scripts/qa/ui/surfaces.cjs` 從程式碼和最近一次完整驗收產生，不要手改。每個畫面都量 390、320 寬的淺色和深色。「已驗收」指找得到的頁面和彈窗都量過，不包含真機。
+
+## 已驗收
+- 小紅書：走 15 個畫面，頁面和彈窗 2/2
+- 日曆：走 19 個畫面，頁面和彈窗 8/8
+- 熱點：走 3 個畫面，頁面和彈窗 1/1
+- 脆：走 3 個畫面，頁面和彈窗 1/1
+- 現實世界：走 10 個畫面，頁面和彈窗 0/0
+- 專注：走 5 個畫面，頁面和彈窗 1/1
+- 時光信：走 10 個畫面，頁面和彈窗 6/6
+- 夢境劇場：走 7 個畫面，頁面和彈窗 4/4
+- 記帳：走 8 個畫面，頁面和彈窗 1/1
+- 背單字：走 11 個畫面，頁面和彈窗 3/3
+- 冒險：走 17 個畫面，頁面和彈窗 7/7
+- 朋友圈：走 11 個畫面，頁面和彈窗 0/0
+- 工坊：走 11 個畫面，頁面和彈窗 4/4
+- 獨家特調：走 21 個畫面，頁面和彈窗 1/1
+
+## 部分驗收
+- 聊天：走 92 個畫面，頁面和彈窗 50/76
+  - 沒看過：新增好友（chat-contacts-list.tsx）
+  - 沒看過：.moments-modal（moments-feed.tsx）
+  - 沒看過：新訊息（moments-feed.tsx）
+  - 沒看過：思考過程／隱藏譯文（chat-room.tsx）
+  - 沒看過：思考過程（chat-room.tsx）
+  - 沒看過：編輯線下輸入／編輯線下回覆（chat-room.tsx）
+  - 沒看過：編輯線下輸入／編輯線下回覆（chat-room.tsx）
+  - 沒看過：編輯本次回覆／儲存後會依修改後的文字重新分段（chat-room.tsx）
+  - 沒看過：編輯本次回覆／儲存後會依修改後的文字重新分段（chat-room.tsx）
+  - 沒看過：正在刪除雲端記錄（chat-room.tsx）
+  - 沒看過：收到一封信／你寄出的信／的信（letter-envelope.tsx）
+  - 沒看過：傳影片／幾張畫面（video-input-modal.tsx）
+  - 沒看過：傳送照片／拿掉第（photo-pick-modal.tsx）
+  - 沒看過：切換到文字輸入／切換到語音輸入（rich-input-modals.tsx）
+  - 沒看過：語音訊息提示／目前瀏覽器可能不支援語音辨識、系統麥克風權限未開啟，或麥克風沒有輸入。你可以點選右上角 Aa，改用文字輸入來發送語音條內容。（rich-input-modals.tsx）
+  - 沒看過：語音訊息提示（rich-input-modals.tsx）
+  - 沒看過：他此刻在做什麼（now-moment-chip.tsx）
+  - 沒看過：應用詳情（custom-app-runner.tsx）
+  - 沒看過：解除安裝 APP（custom-app-runner.tsx）
+  - 沒看過：使用者（chat-settings-panel.tsx）
+  - 沒看過：移出群聊？／把群主轉讓給（chat-settings-panel.tsx）
+  - 沒看過：一起聽（listen-together-chip.tsx）
+  - 沒看過：》已就緒 · 點此儲存／點選檢視，可儲存（character-computer-page.tsx）
+  - 沒看過：他查你的手機（peek-phone-section.tsx）
+  - 沒看過：」拿掉？（group-extras-section.tsx）
+  - 沒看過：不發了嗎？（moments-compose.tsx）
+- 手記：走 13 個畫面，頁面和彈窗 9/10
+  - 沒看過：變更定時日記？／開啟定時日記？（diary-entries-app.tsx）
+- 音樂：走 10 個畫面，頁面和彈窗 3/4
+  - 沒看過：刪除確認（music-app.tsx）
+- 閱讀：走 14 個畫面，頁面和彈窗 9/15
+  - 沒看過：.reading-loading-view--overlay（reading-viewer.tsx）
+  - 沒看過：.reading-flip-overlay（reading-viewer.tsx）
+  - 沒看過：註釋／關閉註釋（reading-viewer.tsx）
+  - 沒看過：刪除這則批註？／刪除這則共讀訊息？（reading-viewer.tsx）
+  - 沒看過：改批註／寫批註（reading-viewer.tsx）
+  - 沒看過：編輯共讀訊息（reading-viewer.tsx）
+- 共創：走 23 個畫面，頁面和彈窗 15/19
+  - 沒看過：未命名共創（cocreate-app.tsx）
+  - 沒看過：總結最近／條對話？（cocreate-app.tsx）
+  - 沒看過：丟棄現有修改？（cocreate-app.tsx）
+  - 沒看過：清理工具呼叫歷史？（cocreate-app.tsx）
+- 劇情：走 29 個畫面，頁面和彈窗 6/9
+  - 沒看過：選擇群聊（story-app-base.tsx）
+  - 沒看過：從這段接著寫？（story-app-base.tsx）
+  - 沒看過：自訂（story-settings-page.tsx）
+- 遊戲：走 12 個畫面，頁面和彈窗 7/12
+  - 沒看過：評論（game-hub-app.tsx）
+  - 沒看過：刪除遊戲封面（game-hub-app.tsx）
+  - 沒看過：雲端同步失敗（game-hub-app.tsx）
+  - 沒看過：刪除評論（game-hub-app.tsx）
+  - 沒看過：離開後那次沒有寫成（game-hub-app.tsx）
+- 應用市場：走 15 個畫面，頁面和彈窗 8/10
+  - 沒看過：發布前檢查（app-market-app.tsx）
+  - 沒看過：桌面圖示樣式（app-market-app.tsx）
+- 查手機：走 65 個畫面，頁面和彈窗 33/36
+  - 沒看過：留言／則，這裡看得到（checkphone-douyin-page.tsx）
+  - 沒看過：留言（checkphone-instagram-page.tsx）
+  - 沒看過：中文翻譯（checkphone-shopping-page.tsx）
+- 購物：走 19 個畫面，頁面和彈窗 12/19
+  - 沒看過：中文翻譯（shopping-app.tsx）
+  - 沒看過：還沒儲存，要離開嗎？（shopping-app.tsx）
+  - 沒看過：重寫這裡？（black-market-app.tsx）
+  - 沒看過：刪除確認（black-market-app.tsx）
+  - 沒看過：高階自由畫布確認（black-market-app.tsx）
+  - 沒看過：夜間檔案預覽（black-market-app.tsx）
+  - 沒看過：啟封小劇場（black-market-app.tsx）
+- 包裹：走 8 個畫面，頁面和彈窗 0/1
+  - 沒看過：pkg-name（package-app.tsx）
+- 攻略本：走 13 個畫面，頁面和彈窗 3/4
+  - 沒看過：攻略本滿了，要刪掉最舊的嗎？（strategy-app.tsx）
+- 在場：走 12 個畫面，頁面和彈窗 8/12
+  - 沒看過：儲存設定／編輯台（interview-magazine-app.tsx）
+  - 沒看過：確定要放棄編輯嗎？（interview-magazine-app.tsx）
+  - 沒看過：出刊失敗／錄製中斷（interview-magazine-app.tsx）
+  - 沒看過：取消排版／正在排版，請稍候。（interview-magazine-app.tsx）
+- 漫卷：走 11 個畫面，頁面和彈窗 6/9
+  - 沒看過：刪除這則？／刪除這則和之後的內容？／重寫這段？（vn-player.tsx）
+  - 沒看過：換成新寫的？（vn-player.tsx）
+  - 沒看過：這一章沒有刪／這篇沒有刪（vn-delete-dialog.tsx）
+- iOS現實橋：走 9 個畫面，頁面和彈窗 0/2
+  - 沒看過：取消／刪除（reality-bridge-app.tsx）
+  - 沒看過：沒有複製成功（reality-bridge-app.tsx）
+- 設定：走 95 個畫面，頁面和彈窗 86/126
+  - 沒看過：模型與 API（phone-settings-app.tsx）
+  - 沒看過：退出登入（phone-settings-app.tsx）
+  - 沒看過：選取臉部鎖定區域（image-generation-settings.tsx）
+  - 沒看過：移除參考圖？（image-generation-settings.tsx）
+  - 沒看過：確認刪除預設？（image-generation-settings.tsx）
+  - 沒看過：確認刪除預設？（image-generation-settings.tsx）
+  - 沒看過：全部打開？／全部關掉？（auto-api-page.tsx）
+  - 沒看過：全部 App 都恢復顯示？／全部 App 都跟／一樣？（character-view-page.tsx）
+  - 沒看過：套用新排列？（preset-manager.tsx）
+  - 沒看過：匯入失敗（preset-manager.tsx）
+  - 沒看過：加入「（worldbook-manager.tsx）
+  - 沒看過：刪除分組「（worldbook-manager.tsx）
+  - 沒看過：匯入失敗（worldbook-manager.tsx）
+  - 沒看過：匯入失敗（regex-manager.tsx）
+  - 沒看過：這份備份少了內容（data-management.tsx）
+  - 沒看過：確認從雲端恢復？（data-management.tsx）
+  - 沒看過：先備份再更新（update-page.tsx）
+  - 沒看過：刪掉這把鑰匙？（update-page.tsx）
+  - 沒看過：確認刪除？（line-settings.tsx）
+  - 沒看過：連線已有雲服務（cloud-services-setup.tsx）
+  - 沒看過：建立個人雲專案並選擇部署範圍（cloud-services-setup.tsx）
+  - 沒看過：工具匯入完成（toolbox-settings.tsx）
+  - 沒看過：工具匯入/匯出失敗（toolbox-settings.tsx）
+  - 沒看過：確認刪除？（toolbox-settings.tsx）
+  - 沒看過：下架內容／停權作者（moderation-center.tsx）
+  - 沒看過：斷開角色電腦？（agent-computer-settings.tsx）
+  - 沒看過：清除自訂 CSS？（user-profile-panel.tsx）
+  - 沒看過：清空呼叫記錄？（user-profile-panel.tsx）
+  - 沒看過：確認刪除？（user-profile-panel.tsx）
+  - 沒看過：改成（all-days.tsx）
+  - 沒看過：要換成他剛寫的版本嗎？（self-profile-cards.tsx）
+  - 沒看過：刪除隱藏地點「（where-pages.tsx）
+  - 沒看過：清除他的作息？（char-routine-section.tsx）
+  - 沒看過：刪除這件事？／刪除這件做到過的事？／刪除這個目標？（char-goals-section.tsx）
+  - 沒看過：畫面量測（viewport-diagnostic.tsx）
+  - 沒看過：畫面量測紀錄（viewport-diagnostic.tsx）
+  - 沒看過：要看哪一處的設定（binding-usage-line.tsx）
+  - 沒看過：匯入 Word 世界書（worldbook-docx-preview.tsx）
+  - 沒看過：恢復「／」原本的內容？／」要清空嗎？（house-prose-row.tsx）
+  - 沒看過：清空用量紀錄？（usage-log-panel.tsx）
+- 主題：走 18 個畫面，頁面和彈窗 8/24
+  - 沒看過：重置主題色？（phone-theme-app.tsx）
+  - 沒看過：清除上傳的字型？（phone-theme-app.tsx）
+  - 沒看過：確定要還原這個圖示嗎？（phone-theme-app.tsx）
+  - 沒看過：確定要還原 DOCK 欄背景嗎？（phone-theme-app.tsx）
+  - 沒看過：還原全部圖示？（phone-theme-app.tsx）
+  - 沒看過：確定要刪除這張桌布嗎？（phone-theme-app.tsx）
+  - 沒看過：確定要刪除這個自製元件嗎？（phone-theme-app.tsx）
+  - 沒看過：點選上傳取景框底圖／url('/widgets/19老橙子素材.png')（widget-renderer.tsx）
+  - 沒看過：編輯名片文字（widget-renderer.tsx）
+  - 沒看過：修改發帖人暱稱（widget-renderer.tsx）
+  - 沒看過：編輯顯示文字（widget-renderer.tsx）
+  - 沒看過：編輯情話（widget-renderer.tsx）
+  - 沒看過：編輯狀態文字（widget-renderer.tsx）
+  - 沒看過：悄悄話（widget-renderer.tsx）
+  - 沒看過：點選更換全畫幅底圖／點選編輯焦點英文（widget-renderer.tsx）
+  - 沒看過：編輯焦點文字（widget-renderer.tsx）
+- 資源庫：走 33 個畫面，頁面和彈窗 12/23
+  - 沒看過：確認刪除？（memory-bank-page.tsx）
+  - 沒看過：拆開這個事件盒？（memory-bank-page.tsx）
+  - 沒看過：復原上次消化？（memory-bank-page.tsx）
+  - 沒看過：恢復預設提示詞？（memory-bank-page.tsx）
+  - 沒看過：場景改名／命名場景（vn-asset-page.tsx）
+  - 沒看過：自動去底／上一張還在去底（vn-asset-page.tsx）
+  - 沒看過：自動去底？／重置版面？（vn-asset-page.tsx）
+  - 沒看過：清空「（memory-cognition-panel.tsx）
+  - 沒看過：開始搬家？（memory-import-row.tsx）
+  - 沒看過：復原上次拆盒？（unbox-row.tsx）
+  - 沒看過：復原上次重新評分？（rescore-row.tsx）
+- 資源集市：走 14 個畫面，頁面和彈窗 9/16
+  - 沒看過：下架資源／確認刪除「（resource-hub-app.tsx）
+  - 沒看過：請備份你的攤主鑰匙／鑰匙丟失將無法找回作品所有權（resource-hub-app.tsx）
+  - 沒看過：匯入預設條目／匯入到哪個預設？（resource-hub-app.tsx）
+  - 沒看過：套用主題包／主題包會（resource-hub-app.tsx）
+  - 沒看過：這份資源裡有信任模式的機括／的程式碼（resource-hub-app.tsx）
+  - 沒看過：安裝外掛／外掛將與應用本身擁有（resource-hub-app.tsx）
+  - 沒看過：資源集市須知／上傳內容將會發佈於公開倉庫，你設定的頭像、暱稱、正文內容、資源檔案（resource-hub-app.tsx）
+- 角色：走 26 個畫面，頁面和彈窗 19/31
+  - 沒看過：匯入失敗（phone-character-app.tsx）
+  - 沒看過：世界已刪除，角色移回「（phone-character-app.tsx）
+  - 沒看過：已建立世界「（phone-character-app.tsx）
+  - 沒看過：未命名／移到（phone-character-app.tsx）
+  - 沒看過：切換到 V（phone-character-app.tsx）
+  - 沒看過：刪除 V（phone-character-app.tsx）
+  - 沒看過：確定要放棄編輯嗎？（phone-character-app.tsx）
+  - 沒看過：都加好了／他們的關係（npc-import-sheet.tsx）
+  - 沒看過：移除簽名圖？（signature-field.tsx）
+  - 沒看過：拉一條關係線／如：哥哥 / 宿敵 / 上司（relation-dialogs.tsx）
+  - 沒看過：他們的關係／這兩人之間已經沒有關係線了。（relation-dialogs.tsx）
+  - 沒看過：移除「（handwriting-sheet.tsx）
+- 築境：走 9 個畫面，頁面和彈窗 4/7
+  - 沒看過：場景還沒儲存（WorldBuilder.tsx）
+  - 沒看過：未知角色／還沒有簡介，可在角色檔案裡生成簡量人設。（WorldBuilder.tsx）
+  - 沒看過：取消（WbConfirm.tsx）
+
+## 未驗收
+- 沒有整個沒驗收的 App
+
+## 禁改、不量
+- 棲所：負責人指定不改，不量
+- 漫卷播放：漫卷播放由漫卷開
+- 章節：章節由漫卷開
+- 群聊：聊天的群聊分頁
+- 返回與／的語音通話（voice-call-screen.tsx）
+- 語音辨識提示（voice-call-screen.tsx）
+- 返回與／的視訊通話（video-call-screen.tsx）
+- 語音辨識提示（video-call-screen.tsx）
+- 群語音通話 (（group-call-screen.tsx）
+- .gcall-subtitle-overlay（group-call-screen.tsx）
+- call-stt-warning-title／modal-title（call-stt-warning-dialog.tsx）
+- 刪除便籤（note-wall-app.tsx）：功能關著，沒有入口
+- 刪除評論（note-wall-app.tsx）：功能關著，沒有入口
+- 編輯便籤／寫新便籤（note-wall-app.tsx）：功能關著，沒有入口
+- 評論（note-wall-app.tsx）：功能關著，沒有入口
+- 角色便籤設定（note-wall-app.tsx）：功能關著，沒有入口
+- 生成失敗／探索失敗（dwelling-app.tsx）
+- 關閉（dwelling-app.tsx）
+- 重新整理物品（dwelling-app.tsx）
+- 要離開這裡嗎？／房間裡的一切都會消失不見哦（dwelling-app.tsx）
+- 重新生成房間圖／關閉生圖（room-view.tsx）
+- 件物品／已探索（room-view.tsx）
+- 鍵盤、輸入列、語音條、通話畫面：負責人驗收過，不改

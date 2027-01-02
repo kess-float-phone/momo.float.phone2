@@ -7781,7 +7781,7 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
                             </div>
                             <button
                                 onClick={() => { setEditingOfflineTarget(null); setEditingOfflineContent(""); }}
-                                className="ui-bare-btn text-[var(--c-icon)] ts-18 leading-none"
+                                className="ui-bare-btn tap-44 tap-44-xl text-[var(--c-icon)] ts-18 leading-none"
                                 type="button"
                                 aria-label="關閉"
                             ><X size={18} strokeWidth={1.6} /></button>
@@ -7824,7 +7824,7 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
                             </div>
                             <button
                                 onClick={() => { setEditingMessageId(null); setEditingContent(""); }}
-                                className="ui-bare-btn text-[var(--c-icon)] ts-18 leading-none"
+                                className="ui-bare-btn tap-44 tap-44-xl text-[var(--c-icon)] ts-18 leading-none"
                                 type="button"
                                 aria-label="關閉"
                             ><X size={18} strokeWidth={1.6} /></button>
@@ -7867,7 +7867,7 @@ export function ChatRoom({ session, onBack, onDeleted, active }: ChatRoomProps) 
                             </div>
                             <button
                                 onClick={() => { setEditingResponseBatchId(null); setEditingResponseRoundId(null); setEditingResponseContent(""); }}
-                                className="ui-bare-btn text-[var(--c-icon)] ts-18 leading-none"
+                                className="ui-bare-btn tap-44 tap-44-xl text-[var(--c-icon)] ts-18 leading-none"
                                 type="button"
                                 aria-label="關閉"
                             ><X size={18} strokeWidth={1.6} /></button>

@@ -1952,7 +1952,7 @@ function MoodPillWidget({ config, widgetId, onConfigChange, preview }: any) {
           onConfirm={handleSave}
           onCancel={() => setShowEdit(false)}
         >
-          <label style={{ fontSize: "calc(13px*var(--app-text-scale,1))", color: "var(--c-home-text)", marginBottom: 4, display: "block" }}>氣泡文字</label>
+          <label style={{ fontSize: "calc(13px*var(--app-text-scale,1))", color: "var(--c-text)", marginBottom: 4, display: "block" }}>氣泡文字</label>
           <input
             className="ui-input"
             value={editText}

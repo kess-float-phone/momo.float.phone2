@@ -34,7 +34,7 @@
   padding: 5px 10px;
   white-space: nowrap;
   flex-shrink: 0;
-  background: rgba(255, 255, 255, 0.08);
+  background: rgb(0 0 0 / 25%); /* 場景有亮的有暗的，底壓暗字才讀得到 */
   backdrop-filter: blur(30px);
   -webkit-backdrop-filter: blur(30px);
   color: rgba(255, 255, 255, 0.82);
@@ -304,7 +304,7 @@
   bottom: 0;
   left: 0;
   right: 0;
-  background: rgba(255, 255, 255, 0.04);
+  background: rgb(0 0 0 / 25%);
   backdrop-filter: blur(40px);
   -webkit-backdrop-filter: blur(40px);
   border-top: 1px solid rgba(255, 255, 255, 0.06);
@@ -828,6 +828,7 @@
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 18px;
   padding: var(--dialog-pad);
+  padding-bottom: calc(var(--dialog-pad) - 3px);
   box-shadow: 0 8px 40px rgba(0, 0, 0, 0.5);
 }
 
@@ -917,7 +918,7 @@
 
 .wb-modal-primary {
   background: rgba(100, 180, 255, 0.2);
-  color: rgba(140, 200, 255, 0.9);
+  color: rgba(196, 232, 255, 0.98);
   border-color: rgba(100, 180, 255, 0.25);
 }
 
@@ -1022,7 +1023,7 @@
 .wb-modal-hint {
   display: block;
   font-size: calc(var(--type-note) * var(--app-text-scale, 1));
-  color: rgba(255, 255, 255, 0.3);
+  color: rgba(255, 255, 255, 0.66);
   margin-top: 6px;
 }
 
@@ -1083,7 +1084,7 @@
 
 .wb-theme-list {
   display: flex;
-  gap: 8px;
+  gap: 10px 10px;
   flex-wrap: wrap;
 }
 

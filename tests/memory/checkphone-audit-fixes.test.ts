@@ -40,3 +40,9 @@ test("查手機：看完詳情返回，清單的捲動區有記位置", () => {
     assert.match(src, /ref=\{listRef\}/, app);
   }
 });
+
+test("X 個人頁的加入時間：模型給完整時刻也只寫月份和年份", async () => {
+    const { getJoinLabel } = await import("../../components/checkphone/checkphone-x-page");
+    assert.equal(getJoinLabel("2027-01-01T14:22:18.189Z"), "Joined Jan 2027");
+    assert.equal(getJoinLabel("2024年3月加入"), "Joined Mar 2024");
+});

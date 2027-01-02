@@ -165,9 +165,9 @@ export function CheckPhoneEmailPage({ character, onBack }: CheckPhoneEmailPagePr
   // A simple deterministic color generator for avatars
   const getAvatarColor = (name: string) => {
     const colors = [
-      "#ef5350", "#ec407a", "#ab47bc", "#7e57c2", "#5c6bc0", 
-      "#42a5f5", "#26c6da", "#26a69a", "#66bb6a", "#9ccc65", 
-      "#ffa726", "#ff7043", "#8d6e63", "#78909c"
+      "#c62828", "#ad1457", "#7b1fa2", "#512da8", "#303f9f", // 白字要讀得到，都用深一階
+      "#1565c0", "#00697a", "#00695c", "#2e7d32", "#4b6b1c",
+      "#a14a00", "#bf360c", "#5d4037", "#455a64"
     ];
     let hash = 0;
     for (let i = 0; i < name.length; i++) hash = name.charCodeAt(i) + ((hash << 5) - hash);

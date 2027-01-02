@@ -695,7 +695,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  margin: 0 4px 10px;
+  margin: 0 0 10px;
   overflow-wrap: anywhere;
 }
 
@@ -745,11 +745,6 @@
   cursor: pointer;
 }
 
-.calendar-agenda-timeline::after {
-  content: "";
-  position: absolute;
-  inset: -4px 0;
-}
 
 .calendar-agenda .calendar-cycle-line {
   padding: 4px;
@@ -767,11 +762,14 @@
   list-style: none;
   margin: 0;
   overflow-wrap: anywhere;
-  padding: 4px 12px;
+  padding: 0 12px;
   border-radius: 20px;
   background: var(--c-calendar-paper);
   box-shadow: var(--c-calendar-paper-shadow);
 }
+/* 進行中那一列的底鋪滿到卡片邊，頭尾兩列跟著卡片的圓角 */
+.calendar-agenda-item:first-child { border-top-left-radius: 20px; border-top-right-radius: 20px; }
+.calendar-agenda-item:last-child { border-bottom-left-radius: 20px; border-bottom-right-radius: 20px; }
 
 .calendar-agenda-item + .calendar-agenda-item {
   border-top: 1px solid var(--c-calendar-hair);
@@ -912,7 +910,7 @@
   flex-direction: column;
   align-items: center;
   gap: 10px;
-  padding: 22px 16px;
+  padding: 16px 16px 6px;
   border-radius: 20px;
   background: var(--c-calendar-paper);
   box-shadow: var(--c-calendar-paper-shadow);
@@ -1178,7 +1176,7 @@
 }
 :where([data-float-theme="dark"][data-float-dark="app"] .calendar-app-shell .calendar-cycle-line) .calendar-cycle-btn.calendar-agenda-timeline {
   background: color-mix(in srgb, #e2bcc3 11%, var(--ui-press));
-  color: #f1e2e5;
+  color: #fbf0f2;
   box-shadow: 0 4px 12px rgb(8 14 22 / 22%), inset 0 1px 0 rgb(255 255 255 / 10%);
 }
 .calendar-cycle-undo {
@@ -1776,7 +1774,7 @@
 /* ── emoji 選擇 ── */
 .calendar-emoji-row {
   display: grid;
-  grid-template-columns: repeat(8, 1fr);
+  grid-template-columns: repeat(auto-fill, minmax(38px, 1fr));
   gap: 8px 6px;
 }
 
@@ -1811,7 +1809,7 @@
 .calendar-color-picker {
   display: grid;
   /* 欄寬不跟著圓點撐大，窄螢幕最右邊才不會超出 */
-  grid-template-columns: repeat(8, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(38px, 1fr));
   gap: 8px 6px;
   align-items: stretch;
 }
@@ -1940,6 +1938,7 @@
 }
 
 .calendar-theme-option {
+  min-width: 44px;
   border: none;
   background: none;
   display: flex;
@@ -2021,7 +2020,7 @@
 
 .calendar-theme-css-actions {
   display: flex;
-  gap: 6px;
+  gap: 14px;
   align-items: center;
   margin-top: 8px;
 }
@@ -2040,8 +2039,8 @@
 .calendar-theme-css-actions > button::after {
   content: "";
   position: absolute;
-  left: 0;
-  right: 0;
+  left: -7px;
+  right: -7px;
   top: 50%;
   height: 44px;
   transform: translateY(-50%);
@@ -2495,7 +2494,7 @@ html:not([data-float-dark]:where([data-float-theme="dark"])) .calendar-app-shell
 }
 .calendar-theme-swatch[data-theme-id="mist"] { background: var(--c-icon-lilac); }
 .calendar-app-shell .calendar-owner-strip { gap: 6px; padding: 4px 16px; }
-.calendar-owner-strip .calendar-owner-chip { flex-direction: row; padding: 3px 9px 3px 4px; gap: 6px; background: transparent; border-color: transparent; box-shadow: none; color: var(--c-calendar-ink); }
+.calendar-owner-strip .calendar-owner-chip { flex-direction: row; padding: 3px 12px 3px 4px; gap: 6px; background: transparent; border-color: transparent; box-shadow: none; color: var(--c-calendar-ink); }
 .calendar-owner-strip .calendar-owner-chip[data-active] { background: var(--ui-press); border-color: var(--ui-sky); }
 .calendar-owner-strip .calendar-owner-chip .ui-avatar { width: 26px; height: 26px; font-weight: var(--float-weight, 400); }
 .calendar-app-shell .calendar-day-brief { display: flex; gap: 9px; margin: 0 1px; overflow-x: auto; }
@@ -2512,7 +2511,7 @@ html:not([data-float-dark]:where([data-float-theme="dark"])) .calendar-app-shell
 .calendar-day-brief h2 strong { font: inherit; color: inherit; }
 .calendar-day-summary .calendar-day-progress { margin: 0; }
 .calendar-day-summary p { margin: 0; }
-.calendar-empty-day { justify-content: space-between; margin: 8px 16px; padding: 4px 4px 4px 14px; border-radius: 999px; background: var(--system-glass); color: var(--cal-muted); font-size: var(--type-help); }
+.calendar-empty-day { justify-content: space-between; margin: 8px 16px; padding: 4px 8px 4px 14px; border-radius: 999px; background: var(--system-glass); color: var(--cal-muted); font-size: var(--type-help); }
 .calendar-app-shell .calendar-desk:not([data-turning]) { clip-path: inset(-16px -1px -17px round var(--ui-radius-panel)); }
 .calendar-desk .calendar-paper { padding-top: 16px; background: var(--c-calendar-paper); box-shadow: var(--ui-shadow-card); border: 1px solid var(--c-calendar-glass-hi); border-radius: var(--ui-radius-panel); }
 /* 飛走的這張只留紙邊，不帶大陰影 */
@@ -2667,7 +2666,7 @@ html:not([data-float-dark]:where([data-float-theme="dark"])) .calendar-app-shell
 :where(.calendar-app-shell[data-calendar-theme="dark"]) .calendar-month-icon,
 :where([data-float-theme="dark"][data-float-dark="app"]) .calendar-month-icon { background: color-mix(in srgb, var(--ev-dot, var(--c-calendar-sub)) 24%, var(--c-panel)); color: var(--ev-dot, var(--c-calendar-ink)); }
 /* 節日維持原本的淺藍，跟平日分得開 */
-:where([data-float-theme="dark"][data-float-dark="app"]) .calendar-app-shell { --cal-holiday: #a6c9ff; }
+:where([data-float-theme="dark"][data-float-dark="app"]) .calendar-app-shell { --cal-holiday: #bcd6ff; }
 :where([data-float-theme="dark"][data-float-dark="app"]) .calendar-app-shell :is(.calendar-month-holiday, .calendar-agenda-holiday, .calendar-strip-cell .calendar-strip-holiday),
 :where([data-float-theme="dark"][data-float-dark="app"]) .calendar-app-shell :is(.calendar-month-cell, .calendar-strip-cell)[data-holiday="true"]:not([data-selected], .is-selected) :is(.calendar-month-num, .calendar-strip-num) { color: var(--cal-holiday); }
 /* 標題列的圓鈕本來就沒有底，去掉模糊加飽和留下的藍色圓暈 */
@@ -2711,3 +2710,8 @@ html:not([data-float-dark]:where([data-float-theme="dark"])) .calendar-app-shell
 @media (max-height: 720px) {
   .calendar-app-shell .calendar-agenda-head { padding-right: 58px; }
 }
+
+/* 日期那行三段大小一樣，照底線對齊 */
+.calendar-app-shell .calendar-day-brief h2 { align-items: baseline; }
+/* 320 寬：七格要每格 44，紙張往兩邊撐滿 */
+@media (max-width: 360px) { .calendar-app-shell .calendar-month-scroll .calendar-desk { margin-inline: -14px; } .calendar-app-shell .calendar-month-scroll .calendar-paper { padding-inline: 1px; } }

@@ -29,6 +29,12 @@ html:root:root:root:root:root .chat-room-wrapper[data-room-art="photo"] .room-sh
   background-color: rgb(from var(--shop-panel) r g b / max(alpha, min(0.975, (alpha - 0.3) * 1000)));
 }
 
+/* styles/tokens.css */
+:root:where([data-power-save] *) {
+  --mist-panel: rgb(214 226 246 / 88%);
+  --mist-sheet: rgb(214 226 246 / 88%);
+}
+
 /* styles/components.css */
 .modal-sheet:where([data-power-save] *) {
   background-color: rgb(from var(--c-panel) r g b / max(alpha, min(0.975, (alpha - 0.3) * 1000)));
@@ -113,6 +119,12 @@ html:root:root:root:root:root .chat-room-wrapper[data-room-art="photo"] .room-sh
 /* styles/widgets.css */
 .phone-shell .icon-grid .wg-mood-bubble:where([data-power-save] *) {
   background-color: rgb(from var(--widget-paint, var(--c-home-card)) r g b / max(alpha, min(0.975, (alpha - 0.3) * 1000)));
+}
+.phone-shell:has(> .phone-wallpaper:not([data-custom])) .icon-grid .wg-mood-bubble:where([data-power-save] *) {
+  background-color: rgb(from var(--widget-text-paint, var(--widget-paint, var(--c-home-card))) r g b / max(alpha, min(0.975, (alpha - 0.3) * 1000)));
+}
+.phone-shell .icon-grid [data-wallpaper-shade] .wg-mood-bubble:where([data-power-save] *) {
+  background-color: rgb(from rgb(from var(--widget-paint) r g b / max(alpha, .9)) r g b / max(alpha, min(0.975, (alpha - 0.3) * 1000)));
 }
 .wg-mood-bubble:where([data-power-save] *) {
   background-color: rgb(from var(--c-home-card) r g b / max(alpha, min(0.975, (alpha - 0.3) * 1000)));
@@ -470,7 +482,7 @@ section:has(.phone-shell[data-app="characters"]) + .phone-shell-notice:where([da
   background-color: rgb(from rgb(236 242 252 / 58%) r g b / max(alpha, min(0.975, (alpha - 0.3) * 1000)));
 }
 :where(html:not([data-float-dark~="moments"])) .moments-art .moment-art-actions .feed-post-action-menu:where([data-power-save] *) {
-  background-color: rgb(from var(--mo-pop) r g b / max(alpha, min(0.975, (alpha - 0.3) * 1000)));
+  background-color: rgb(from var(--mo-pop-solid) r g b / max(alpha, min(0.975, (alpha - 0.3) * 1000)));
 }
 :where(html[data-float-theme="dark"]) .phone-shell .moments-art:is(.has-cover, .is-scrolled) .moments-menu:where([data-power-save] *) {
   background-color: rgb(from var(--mo-pop) r g b / max(alpha, min(0.975, (alpha - 0.3) * 1000)));
@@ -985,7 +997,7 @@ html:root:root:root:root .chat-room-wrapper[data-room-art]:where([data-power-sav
 
 /* styles/world-builder.css */
 .wb-topbar-btn:where([data-power-save] *) {
-  background-color: rgb(from rgba(255, 255, 255, 0.08) r g b / max(alpha, min(0.975, (alpha - 0.3) * 1000)));
+  background-color: rgb(from rgb(0 0 0 / 25%) r g b / max(alpha, min(0.975, (alpha - 0.3) * 1000)));
 }
 @media (hover: hover) and (pointer: fine) {
 .wb-topbar-btn:hover:not(:disabled):where([data-power-save] *) {
@@ -1002,7 +1014,7 @@ html:root:root:root:root .chat-room-wrapper[data-room-art]:where([data-power-sav
   background-color: rgb(from rgba(18, 17, 16, 0.68) r g b / max(alpha, min(0.975, (alpha - 0.3) * 1000)));
 }
 .wb-bottom-bar:where([data-power-save] *) {
-  background-color: rgb(from rgba(255, 255, 255, 0.04) r g b / max(alpha, min(0.975, (alpha - 0.3) * 1000)));
+  background-color: rgb(from rgb(0 0 0 / 25%) r g b / max(alpha, min(0.975, (alpha - 0.3) * 1000)));
 }
 .wb-float-panel:where([data-power-save] *) {
   background-color: rgb(from rgba(255, 255, 255, 0.07) r g b / max(alpha, min(0.975, (alpha - 0.3) * 1000)));
@@ -1105,9 +1117,9 @@ html[data-float-theme="dark"][data-float-dark="app"] .phone-shell-wrap:has(.phon
 }
 
 /* styles/system-dialog.css */
-:root:is(:not([data-float-theme="dark"]), [data-float-dark="app"]) .phone-shell[data-system-glass]:not([data-home-glass="own"]) .modal-dialog.modal-dialog:where([data-power-save] *):where([data-power-save] *) {
+:root:is(:not([data-float-theme="dark"]), [data-float-dark="app"]) .phone-shell[data-system-glass]:not([data-home-glass="own"]) :is(.modal-dialog.modal-dialog, .binding-picker-dialog.binding-picker-dialog):where([data-power-save] *):where([data-power-save] *) {
   background-color: rgb(from rgb(214 226 246 / 96%) r g b / max(alpha, min(0.975, (alpha - 0.3) * 1000))) !important;
 }
-:root[data-float-theme="dark"][data-float-dark="app"] .phone-shell[data-system-glass]:not([data-home-glass="own"]) .modal-dialog.modal-dialog:where([data-power-save] *):where([data-power-save] *) {
+:root[data-float-theme="dark"][data-float-dark="app"] .phone-shell[data-system-glass]:not([data-home-glass="own"]) :is(.modal-dialog.modal-dialog, .binding-picker-dialog.binding-picker-dialog):where([data-power-save] *):where([data-power-save] *) {
   background-color: rgb(from rgb(52 54 72 / 94%) r g b / max(alpha, min(0.975, (alpha - 0.3) * 1000))) !important;
 }

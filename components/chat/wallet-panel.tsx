@@ -361,13 +361,8 @@ export function WalletPanel({ onBack }: WalletPanelProps) {
           font-size: calc(var(--type-help)*var(--app-text-scale,1));
           font-weight: var(--float-weight, 400);
         }
-        .wallet-balance-action::after {
-          content: "";
-          position: absolute;
-          inset: -5px -2px;
-        }
         .wallet-bank-action {
-          min-height: 42px;
+          min-height: 44px;
           border-radius: 16px;
           display: inline-flex;
           align-items: center;
@@ -406,7 +401,7 @@ export function WalletPanel({ onBack }: WalletPanelProps) {
         <section className="flex flex-col gap-3">
           <div className="flex items-center justify-between px-1">
             <h2 className="ts-15 text-[var(--c-text-title)]">銀行卡</h2>
-            <button type="button" onClick={() => setAddOpen(true)} className="min-h-[36px] px-3 pb-px rounded-full flex items-center gap-1.5 ts-12" style={{ background: "var(--c-icon-active)", color: "#fff" }}>
+            <button type="button" onClick={() => setAddOpen(true)} className="wallet-add-card min-h-[36px] px-3 pb-px rounded-full flex items-center gap-1.5 ts-12" style={{ background: "var(--c-icon-active)", color: "#fff" }}>
               <Plus size={15} />
               新增卡
             </button>
@@ -506,7 +501,7 @@ export function WalletPanel({ onBack }: WalletPanelProps) {
         <div className="modal-overlay modal-overlay-bottom" data-ui="modal" role="presentation" onClick={closeBalanceTransfer}>
           <div className="modal-sheet flex flex-col gap-4" style={{ padding: "16px 16px calc(18px + var(--home-bar,0px))" }} data-ui="modal-sheet" role="dialog" aria-modal="true" aria-label={transferTitle} onClick={event => event.stopPropagation()}>
             <div className="flex items-center justify-between">
-              <strong className="ts-16 text-[var(--c-text-title)]">{transferTitle}</strong>
+              <strong className="modal-title">{transferTitle}</strong>
               <span className="ts-12 text-[var(--c-text)] opacity-60">
                 {transferScope === "card" ? `目前卡 ${formatWalletAmount(selectedTransferCard.balance)}` : `餘額 ${formatWalletAmount(walletBalance)}`}
               </span>
@@ -559,7 +554,7 @@ export function WalletPanel({ onBack }: WalletPanelProps) {
         <div className="modal-overlay modal-overlay-bottom" data-ui="modal" role="presentation" onClick={() => setAddOpen(false)}>
           <div className="modal-sheet flex flex-col gap-4" style={{ padding: "16px 16px calc(18px + var(--home-bar,0px))" }} data-ui="modal-sheet" role="dialog" aria-modal="true" aria-label="新增銀行卡" onClick={event => event.stopPropagation()}>
             <div className="flex items-center justify-between">
-              <strong className="ts-16 text-[var(--c-text-title)]">新增銀行卡</strong>
+              <strong className="modal-title">新增銀行卡</strong>
               <span className="ts-12 text-[var(--c-text)] opacity-60">餘額不能為負</span>
             </div>
             <label className="flex flex-col gap-2">
@@ -578,7 +573,7 @@ export function WalletPanel({ onBack }: WalletPanelProps) {
             </div>
             <div className="grid grid-cols-3 gap-2">
               {WALLET_STYLE_OPTIONS.map(option => (
-                <button key={option.id} type="button" onClick={() => setNewCardStyle(option.id)} className="h-10 rounded-2xl ts-12" style={{ border: newCardStyle === option.id ? "none" : "1px solid var(--c-card-border)", background: newCardStyle === option.id ? "var(--c-icon-active)" : "var(--c-card)", color: newCardStyle === option.id ? "var(--c-on-active, #fff)" : "var(--c-text-title)" }}>
+                <button key={option.id} type="button" onClick={() => setNewCardStyle(option.id)} className="h-11 rounded-2xl ts-12" style={{ border: newCardStyle === option.id ? "none" : "1px solid var(--c-card-border)", background: newCardStyle === option.id ? "var(--c-icon-active)" : "var(--c-card)", color: newCardStyle === option.id ? "var(--c-on-active, #fff)" : "var(--c-text-title)" }}>
                   {option.label}
                 </button>
               ))}
