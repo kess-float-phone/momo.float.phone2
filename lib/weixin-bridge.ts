@@ -12,6 +12,7 @@ import { voiceDelivery, withVoiceTone } from "./voice-tone";
 import type { MediaAttachment } from "./tool-executor";
 import { loadMediaBlob, isMediaStoreRef } from "./media-cache-storage";
 import { parseAIResponse, type ParsedMessagePart } from "./rich-message-parser";
+import { partsAllowedToSend } from "./voice-sometimes";
 import { getStatusRegionConfig, isCustomStatusRegionActive } from "./chat-status-region";
 import { splitBilingualText } from "./bilingual-text";
 import { resolveVoiceConfig, synthesizeSpeech } from "./tts-service";
@@ -955,7 +956,7 @@ async function handleIncomingMessage(
     const parsedReply = parseAIResponse(rawReply, previousState, { splitLines: true });
     const { stateValues, freshStateValues, statusPanel, innerMonologue } = parsedReply;
     // 隔著世界的角色給不了真的錢：轉帳／紅包／代付卡不送出
-    const parts = dropCrossWorldMoneyParts(parsedReply.parts, bot.characterId).map(part => ({ ...part, mediaData: withVoiceTone(session.id, part.mediaType, part.mediaData) }));
+    const parts = partsAllowedToSend(dropCrossWorldMoneyParts(parsedReply.parts, bot.characterId), bot.characterId, [userContent]).map(part => ({ ...part, mediaData: withVoiceTone(session.id, part.mediaType, part.mediaData) }));
 
     // 自定義狀態列渲染戳：不蓋的話 custom 模式下 [狀態列] 原文按 markdown 渲染，看著像掉格式
     const statusRegionMode = statusPanel && isCustomStatusRegionActive(getStatusRegionConfig(session.id))

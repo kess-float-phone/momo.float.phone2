@@ -19,10 +19,14 @@ export function setAutoApiCloudPending(pending: boolean): void {
   window.dispatchEvent(new Event(AUTO_API_CLOUD_EVENT));
 }
 
+/** 會改到「雲端能不能替他做」的開關變了：已經烘好的執行包要重做（weixin-cloud-sync 在聽） */
+export const SEND_RULES_EVENT = "float-send-rules-changed";
+
 let syncing: Promise<unknown> = Promise.resolve(), turn = 0;
 export function setAutoApiPaused(paused: boolean): void {
   kvSet(AUTO_API_PAUSED_KEY, paused ? "1" : "0");
   if (typeof window === "undefined") return;
+  window.dispatchEvent(new Event(SEND_RULES_EVENT));
   // 雲端已經掛好的單一起撤；恢復時照現在的設定重新掛。排隊做：連按兩下時，撤單不會跑到重掛後面；
   // 還沒輪到就又按了的那次跳過，只照最後的樣子做一次
   const mine = ++turn;

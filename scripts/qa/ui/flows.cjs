@@ -78,7 +78,7 @@ const FLOWS = [
   removes("settings", "聊天工具箱", "筆記伺服器"),
   renames("settings", "聊天工具箱", "天氣工具"),
   renames("settings", "聊天工具箱", "單獨的查詢工具"),
-  ...["主動功能", "主動功能/隨機找你", "通知", "資料管理", "聊天工具箱", "通知/LINE 接入"].map(keeps),
+  ...["主動功能", "主動功能/自己傳語音", "主動功能/隨機找你", "通知", "資料管理", "聊天工具箱", "通知/LINE 接入"].map(keeps),
   ...["阿晴", "三人群", "桌布群"].map(topFits),
 ];
 module.exports = Object.assign(FLOWS, { removes, renames, keeps, topFits });

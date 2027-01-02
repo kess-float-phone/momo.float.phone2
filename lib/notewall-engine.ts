@@ -1,4 +1,6 @@
 import { loadCharacters } from "./character-storage";
+import { isAutoApiPaused } from "./auto-api-pause";
+import { loadNoteWallTimerSettings } from "./notewall-local";
 import { nextPaint } from "./next-paint";
 import type { Character } from "./character-types";
 import { previewMessagesForApi, sendLLMRequest, ChatEngineError } from "./chat-engine";
@@ -171,17 +173,22 @@ async function resolveNoteWallGeneration(
   return { character, apiConfig, preset, regexes, messages, userName };
 }
 
+/** 定時那一趟中途被暫停或關掉：還沒送的不送，送了的回來也不貼。她自己按的不看這個 */
+export const noteWallTimerStopped = (trigger: "manual" | "timer"): boolean =>
+  trigger === "timer" && (isAutoApiPaused() || !loadNoteWallTimerSettings().enabled);
+
 export async function generateNoteWallCharacterNote(
   characterId: string,
   notes: NoteWallNote[],
-  _trigger: "manual" | "timer" = "manual",
-): Promise<ParsedNoteWallAction> {
+  trigger: "manual" | "timer" = "manual",
+): Promise<ParsedNoteWallAction | null> {
   const resolved = await resolveNoteWallGeneration(
     characterId,
     ["diary", "notewall"],
     formatNoteWallContext(notes, { characterId }),
   );
 
+  if (noteWallTimerStopped(trigger)) return null;
   const raw = await sendLLMRequest(
     resolved.apiConfig,
     resolved.preset,
@@ -191,12 +198,13 @@ export async function generateNoteWallCharacterNote(
     { appId: "diary", appTags: ["diary", "notewall"] },
   );
 
-  return parseNoteWallActionContent(raw);
+  return noteWallTimerStopped(trigger) ? null : parseNoteWallActionContent(raw);
 }
 
 export async function generateNoteWallCharacterReplies(
   characterId: string,
   candidates: NoteWallReplyCandidate[],
+  trigger: "manual" | "timer" = "manual",
 ): Promise<ParsedNoteWallReply[]> {
   if (candidates.length === 0) return [];
   const resolved = await resolveNoteWallGeneration(
@@ -206,6 +214,7 @@ export async function generateNoteWallCharacterReplies(
     herNoteWords(candidates),
   );
 
+  if (noteWallTimerStopped(trigger)) return [];
   const raw = await sendLLMRequest(
     resolved.apiConfig,
     resolved.preset,
@@ -215,7 +224,7 @@ export async function generateNoteWallCharacterReplies(
     { appId: "diary", appTags: ["diary", "notewall_reply"] },
   );
 
-  return parseNoteWallReplyContent(raw, candidates.map(candidate => candidate.note.id));
+  return noteWallTimerStopped(trigger) ? [] : parseNoteWallReplyContent(raw, candidates.map(candidate => candidate.note.id));
 }
 
 export async function previewNoteWallPromptPayload(

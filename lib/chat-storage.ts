@@ -20,6 +20,7 @@ import { kvGet, kvSet, registerKvMigration } from "./kv-db";
 import { removeGroupTopics } from "./group-topic-boxes";
 import { emitChatPluginEvent, runChatPluginTransformSync } from "./chat-plugin-hooks";
 import { parseAIResponse } from "./rich-message-parser";
+import { guardSavedVoice } from "./voice-sometimes";
 import { withHiddenBlocksFolded } from "./hidden-blocks";
 import { normalizeSimplifiedText } from "./simplified-normalizer";
 import { extractTextToolDirectiveText } from "./text-tool-protocol";
@@ -1743,6 +1744,11 @@ export function pushChatMessage(msg: Omit<ChatMessage, "id" | "createdAt" | "sta
     if (pluginResult.message && typeof pluginResult.message === "object" && pluginResult.message.id === newMsg.id) {
         newMsg = pluginResult.message;
     }
+
+    // 設定 › 主動功能「自己傳語音」：關著、她也沒要，就存成打字
+    const voiceSession = _sessionsCache.find(s => s.id === newMsg.sessionId);
+    newMsg = guardSavedVoice(newMsg, voiceSession?.isGroup ? newMsg.senderCharacterId : voiceSession?.contactId,
+        () => getSortedSessionMessages(newMsg.sessionId));
 
     // 模擬拉黑（私聊）：使用者把角色拉黑後，角色發出去的訊息會被使用者拒收——
     // 角色訊息標記 rejected（介面上顯示仿微信紅色感嘆號 + 拒收提示）；

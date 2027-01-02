@@ -101,6 +101,8 @@ const PRIMARY_DATA_MODULES: DataModuleDefinition[] = [
           "float_group_aftertalk_v1",
           "float_said_wake_v1",
           "float_char_calls_v1",
+          "float_voice_sometimes_v1",
+          "float_companion_say_v1",
           "float_random_visits_v1",
           "float_char_routine_v1",
           "float_char_goals_v1",

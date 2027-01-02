@@ -27,7 +27,7 @@ const values = (id: string): Rec => ({
   ...Object.fromEntries(listAutoApiFeatures().flatMap(item => { const own = item.people?.find(person => person.id === id); return own ? [[item.id, own.value]] : []; })),
   invite: loadInvitePrefs()[id] ?? 5, schedule: isAutoScheduleEnabled(id) ? 1 : 0,
 });
-const EACH = ["aftertalk", "calls", "care", "diary", "invite", "letter", "moments", "mood", "random", "said", "schedule", "wallet"];
+const EACH = ["aftertalk", "calls", "care", "diary", "invite", "letter", "moments", "mood", "random", "said", "schedule", "voice", "wallet"];
 const allOff = (id: string, way: string) => assert.deepEqual(Object.entries(values(id)).sort(), EACH.map(key => [key, 0]), way);
 /** 更新前就在的人：直接寫名單，不經過存角色 */
 const oldPeople = (...people: Rec[]) => { kvSet("ai_phone_characters_v1", JSON.stringify(people)); store.saveCharacters(JSON.parse(kvGet("ai_phone_characters_v1")!)); };
@@ -88,6 +88,16 @@ test("現有角色各種開關混著，更新前後一樣；覆蓋匯入、改�
   assert.equal(loadDiaryEntryTimerSettings().lastRunAtByCharacter[b.id], "2026-12-31T00:00:00Z");
   store.saveCharacters(store.loadCharacters().map(item => ({ ...item, name: `${item.name}二`, persona: "新的卡" })));
   assert.deepEqual([a, b, c].map(item => values(item.id)), before);
+});
+
+test("其他項早就寫明、只缺「自己傳語音」的人：打開時照現在的樣子寫成開，其他項不動", () => {
+  wipe(); const [a, b] = [make("甲"), make("乙")]; oldPeople(a); store.saveCharacters([a, b]); settleProactiveSwitches();
+  kvRemove(KEYS.voice); // 這一項加進來之前
+  const before = [a, b].map(item => values(item.id)); assert.deepEqual([before[0].voice, before[1].voice, before[1].said], [1, 1, 0]);
+  assert.equal(needsSettling(store.loadCharacters()), true); assert.equal(settleProactiveSwitches(), true);
+  assert.deepEqual([a, b].map(item => values(item.id)), before); assert.deepEqual(JSON.parse(kvGet(KEYS.voice)!), { [a.id]: true, [b.id]: true });
+  assert.equal(needsSettling(store.loadCharacters()), false, "只做一次");
+  const late = make("丙"); store.saveCharacters([...store.loadCharacters(), late]); allOff(late.id, "之後新增的");
 });
 
 test("開關照常能開能關", () => {

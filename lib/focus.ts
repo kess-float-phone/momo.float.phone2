@@ -3,7 +3,7 @@ import { toneAfter, writtenChinese } from "./tone-rule";
 import { shortTalkAndRested } from "./rested-topics";
 import { kvGet, kvRemove, kvSet, registerKvMigration } from "./kv-db";
 import { simpleLLMCall } from "./api-helpers";
-import { firstSpokenLine } from "./companion-line";
+import { firstSpokenLine, maySayByModel } from "./companion-line";
 import { clipText } from "./clip-text";
 import { isCharacterGone } from "./gone";
 import { loadCharacters } from "./character-storage";
@@ -257,7 +257,7 @@ export async function fireFocusMoment(sessionId: string, moment: FocusMoment): P
   const s = loadFocusSession();
   if (!s || s.id !== sessionId || s.phase !== "focus" || s.fired[moment]) return;
   s.fired[moment] = true;
-  const canCall = s.calls < FOCUS_MAX_MODEL_CALLS && lineSource(s.characterId) !== null;
+  const canCall = maySayByModel() && s.calls < FOCUS_MAX_MODEL_CALLS && lineSource(s.characterId) !== null;
   if (canCall) s.calls += 1;
   saveFocusSession(s);
   let unsent = false;
@@ -274,7 +274,7 @@ export async function fireFocusMoment(sessionId: string, moment: FocusMoment): P
 
 /** 結束句：專注已結算後才說，沿用該次專注剩下的模型額度（每次專注最多 3 次）。 */
 export async function sayFocusEnd(done: FocusSession): Promise<string> {
-  const generated = done.calls < FOCUS_MAX_MODEL_CALLS ? await generateLine(done.characterId, "end", done.minutes) : null;
+  const generated = maySayByModel() && done.calls < FOCUS_MAX_MODEL_CALLS ? await generateLine(done.characterId, "end", done.minutes) : null;
   return generated || pickFallback("end");
 }
 

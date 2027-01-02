@@ -20,7 +20,7 @@ export function mascotNavigate(app: string, mode?: string) {
 }
 
 /** 去別的 App 做一件事，按返回時回到現在這個 App（例：還沒角色，先去「角色」建一位）。backMode：從設定出去的，回來時停在哪一頁 */
-export function goAndComeBack(app: "characters" | "settings" | "story" | "appmarket", mode?: string, backMode?: string) {
+export function goAndComeBack(app: "characters" | "settings" | "story" | "appmarket" | "realitybridge", mode?: string, backMode?: string) {
   window.dispatchEvent(new CustomEvent("mascot-navigate", { detail: { app, mode, comeBack: true, ...(backMode ? { backMode } : {}) } }));
 }
 

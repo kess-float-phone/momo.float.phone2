@@ -98,6 +98,8 @@ import { loadWeixinBots } from "./weixin-storage";
 import { HIDDEN_ENTRIES_CHANGED_EVENT, filterActiveWorldBooks } from "./worldbook-groups";
 import { parseAIResponse } from "./rich-message-parser";
 import { callLines, dropCallFormats } from "./char-calls";
+import { mayVoiceOnHisOwn, voiceOnlyWhenAsked } from "./voice-sometimes";
+import { SEND_RULES_EVENT } from "./auto-api-pause";
 import { getStatusRegionConfig, isCustomStatusRegionActive } from "./chat-status-region";
 
 const WEIXIN_CLOUD_CONFIG_KEY = "weixin_cloud_sync_config_v1";
@@ -188,6 +190,8 @@ export type WeixinCloudPromptContext = {
   enableVision: boolean;
   /** 雲端助手是否傳送媒體回覆（生圖/表情包/語音卡）；核心模組按此開關執行 */
   mediaReply?: boolean;
+  /** false：他不能自己傳語音，助手收到回覆後擋下來（她開口要的照傳） */
+  voiceOnHisOwn?: boolean;
   timeAware: boolean;
   /**
    * 使用者裝置時區（IANA）。雲函式跑在 UTC，不下發這個欄位的話它給微信訊息打的
@@ -822,6 +826,7 @@ export function buildWeixinCloudPromptMessages(
     ...(context.privateChatTail ? { skipAiSelfBlock: true, skipRestedTopics: true, rulesNearLatest: true } : {}),
   });
   dropCallFormats(messages); // 微信那邊撥不了電話
+  voiceOnlyWhenAsked(messages, [snapshot.character]);
   appendWeixinCloudPrivateChatTail(messages, context, options?.tailMode ?? "inline");
   tidyWording(messages, { char: snapshot.character.name, user: snapshot.userIdentity?.name || "使用者" });
   if (!options?.skipEmptyGenerateGuard) {
@@ -1446,6 +1451,7 @@ export async function buildWeixinCloudPromptContext(params: {
     offlineSummaryTag: params.preset?.story_summary_tag?.trim() || "summary",
     enableVision: params.apiConfig.enableImageRecognition === true,
     mediaReply: true,
+    voiceOnHisOwn: mayVoiceOnHisOwn(params.character.id),
     timeAware: params.chatAppSettings.timeAware !== false,
     promptTimeZone: promptTimeContext.systemTimeZone,
     promptTimestampIncludeZone: promptTimeContext.hasDifference,
@@ -1938,8 +1944,11 @@ export function startWeixinCloudRealtimeSync(): () => void {
   let runtimeSyncInFlight = false;
   let lastRuntimeSyncAt = 0;
   let runtimeSyncTimer: number | null = null;
+  /** 同步到一半設定又變了：做完再同步一次，不然雲端停在舊的 */
+  let runtimeSyncAgain = false;
 
   const syncRuntimesNow = async (force = false) => {
+    if (runtimeSyncInFlight && force) runtimeSyncAgain = true;
     if (stopped || runtimeSyncInFlight || !shouldRun()) return;
     if (!force && Date.now() - lastRuntimeSyncAt < RUNTIME_AUTO_SYNC_THROTTLE_MS) return;
     runtimeSyncInFlight = true;
@@ -1952,10 +1961,13 @@ export function startWeixinCloudRealtimeSync(): () => void {
       await syncAllWeixinBotRuntimesToCloud();
       lastRuntimeSyncAt = Date.now();
     } catch (err) {
+      // 這次沒傳上去：下次回到前臺不受一小時節流，直接再傳
+      lastRuntimeSyncAt = 0;
       console.warn("[WeixinCloudSync] runtime auto sync failed:", err);
       emitWeixinSyncToast(`微信執行包同步失敗：${err instanceof Error ? err.message : String(err)}`, { id: "weixin-runtime", throttleMs: 30_000, duration: 4000 });
     } finally {
       runtimeSyncInFlight = false;
+      if (runtimeSyncAgain) { runtimeSyncAgain = false; scheduleRuntimeSync(); }
     }
   };
 
@@ -1993,6 +2005,7 @@ export function startWeixinCloudRealtimeSync(): () => void {
   window.addEventListener("weixin-config-changed", onConfigChanged);
   // 執行包裡有世界書：「他還不知道」一改就重做，不等下次例行同步
   window.addEventListener(HIDDEN_ENTRIES_CHANGED_EVENT, scheduleRuntimeSync);
+  window.addEventListener(SEND_RULES_EVENT, scheduleRuntimeSync);
 
   const interval = window.setInterval(() => {
     if (uploadQueue.size > 0 && navigator.onLine !== false) scheduleUploadFlush();
@@ -2012,6 +2025,7 @@ export function startWeixinCloudRealtimeSync(): () => void {
     window.removeEventListener("focus", onFocus);
     window.removeEventListener("weixin-config-changed", onConfigChanged);
     window.removeEventListener(HIDDEN_ENTRIES_CHANGED_EVENT, scheduleRuntimeSync);
+    window.removeEventListener(SEND_RULES_EVENT, scheduleRuntimeSync);
     uploadQueue.clear();
   };
 }

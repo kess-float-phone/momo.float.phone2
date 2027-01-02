@@ -741,6 +741,8 @@ export async function armPeriodCareBailouts(onlyCharacterId?: string): Promise<v
 }
 
 let refreshingScheduled = false;
+/** 重新準備到一半又有人要求（例如剛改了開關）：做完再跑一次 */
+let refreshAgain = false;
 const OUTBOX_PULL_TIMEBOX_MS = 1_500;
 
 /** 重新整理所有"已知觸發時刻"的兜底快照（切後臺/啟動時呼叫，保證上下文最新）。 */
@@ -748,7 +750,7 @@ export async function refreshScheduledBailouts(): Promise<void> {
     if (!bailoutEnabled()) { setAutoApiCloudPending(false); return; }
     // 全部暫停：撤掉已經掛好的。沒撤成會自己再試，每次切到背景、重新打開也會再撤一次
     if (isAutoApiPaused()) { await cancelAutoBailouts(); return; }
-    if (refreshingScheduled) return;
+    if (refreshingScheduled) { refreshAgain = true; return; }
     refreshingScheduled = true;
     rearmOnline = false;
     // 這一趟全部都會重新準備
@@ -779,6 +781,7 @@ export async function refreshScheduledBailouts(): Promise<void> {
         await armPeriodCareBailouts();
     } finally {
         refreshingScheduled = false;
+        if (refreshAgain) { refreshAgain = false; void refreshScheduledBailouts(); }
     }
 }
 

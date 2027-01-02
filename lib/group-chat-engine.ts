@@ -73,6 +73,7 @@ import { lookupLine } from "./asked-lookup";
 import { callEndLines } from "./call-drops";
 import { neutralCallEnd } from "./call-marker";
 import { callLines, dropCallFormats } from "./char-calls";
+import { voiceOnlyWhenAsked } from "./voice-sometimes";
 import { sharpLine, sharpStreak } from "./sharp-turns";
 import { CORRECTION_TITLE, correctionLines, hitsIn } from "./her-corrections";
 import { toGroupVisibleItem } from "./schedule-relations";
@@ -859,6 +860,7 @@ async function buildGroupChatPromptMessages(
         const callers = members.map(({ character }) => character).filter(({ id }) => !isGroupMuted(session, id));
         const calls = callLines({ people: callers, history, userName, place: session.isSpectator || options?.noCalls ? "none" : "ring", group: true });
         if (!calls.includes("[我向")) dropCallFormats(llmMessages);
+        voiceOnlyWhenAsked(llmMessages, members.map(({ character }) => character), true);
         llmMessages.push({ role: "system", content: calls });
     }
     // 越聊越衝的那個成員才提醒

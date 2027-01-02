@@ -22,8 +22,8 @@
 .auto-api-number { gap: 6px; font-size: calc(var(--type-help) * var(--app-text-scale, 1)); }
 
 .auto-api-limit { margin: 0; padding-bottom: 8px; color: var(--c-text); font-size: calc(var(--type-note) * var(--app-text-scale, 1)); }
-/* 缺設定的那一行：小按鈕在右邊，按得到的範圍往外補 */
-.auto-api-lack { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+/* 缺設定的那一行：小按鈕在右邊；跟上下的列一樣高，按得到的範圍才不會蓋到開關 */
+.auto-api-lack { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 46px; padding: 0; }
 .phone-shell[data-home-glass] .settings-inner .auto-api-lack .ui-btn { flex: none; width: auto; }
 .auto-api-go { width: 100%; padding: 0; border: 0; background: none; font-family: inherit; text-align: left; cursor: pointer; }
 .auto-api-go svg { flex: none; opacity: .5; }

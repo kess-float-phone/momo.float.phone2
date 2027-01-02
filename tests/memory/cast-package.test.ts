@@ -87,7 +87,7 @@ test("匯入單張、整包：新角色的主動功能全關，舊設定是「�
   for (const key of Object.values(keys)) kvRemove(key);
   kvSet(keys.moments, JSON.stringify({ autoPostDefaultOn: true })); kvSet(keys.diary, JSON.stringify({ enabled: true, intervalHours: 24, characterIds: [] }));
   const old = make("小禾"); kvSet("ai_phone_characters_v1", JSON.stringify([old])); store.saveCharacters([old]); // 早就在的人
-  const own = on(old.id); assert.deepEqual(own, ["diary", "letter", "moments", "said"]);
+  const own = on(old.id); assert.deepEqual(own, ["diary", "letter", "moments", "said", "voice"]);
   await run([jsonFile(cardOf("許和"))]); assert.deepEqual(on(idOf("許和")), [], "單張");
   await run([await two()]); for (const name of ["周遠", "林澄"]) assert.deepEqual(on(idOf(name)), [], `整包 ${name}`);
   const again = await run([jsonFile(cardOf("小禾"))]);
