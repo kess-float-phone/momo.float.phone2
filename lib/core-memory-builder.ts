@@ -7,7 +7,7 @@ import { currentContent, contentWithNotes } from "./memory-how-known";
 import { withoutIntimate } from "./memory-private-scale";
 import { CHARACTER_GONE_MESSAGE, isCharacterGone } from "./gone";
 import type { MemoryEntry } from "./memory-types";
-import { NO_MATERIAL_MESSAGE, PRIVATE_PART } from "./memory-types";
+import { NO_MATERIAL_MESSAGE, PRIVATE_PART, isFromMyNote } from "./memory-types";
 import { normalizeForDedup } from "./memory-scoring";
 import { unwrapModelFence } from "./model-wrap";
 import { DEFAULT_CORE_MEMORY_PROMPT } from "./memory-types";
@@ -157,7 +157,7 @@ async function runCoreMemoryPipelineInner(
     const storedEntries = await loadMemoryEntries(characterId, { strict: true });
     const allEntries = withoutRetracted(storedEntries, changedMessages(characterId));
     // 事件盒是盒裡記憶的整合，不重複算
-    const allLongTermEntries = allEntries.filter(entry => entry.type === "long_term" && !isBox(entry) && !isClosed(entry));
+    const allLongTermEntries = allEntries.filter(entry => entry.type === "long_term" && !isBox(entry) && !isClosed(entry) && !isFromMyNote(entry));
     const coreEntries = allEntries.filter(entry => entry.type === "core");
 
     if (allLongTermEntries.length === 0) {

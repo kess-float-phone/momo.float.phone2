@@ -13,7 +13,7 @@ import { banSpeakingForUser } from "./not-for-user";
 import { loadBindingConfig, loadApiConfigs, loadPresets, loadWorldBooks, loadRegexes, resolveBinding, resolveUserIdentity } from "./settings-storage";
 import type { ApiConfig, PresetConfig, RegexConfig, WorldBookConfig } from "./settings-types";
 import { loadMemoryConfig } from "./memory-storage";
-import { memoriesFor } from "./memory-access";
+import { memoriesFor, type RecallSource } from "./memory-access";
 import { recallForPreview, type RecallMemories } from "./prompt-preview-recall";
 import { formatCoreMemories, formatLongTermMemories } from "./memory-injector";
 import { prepareShortTermContext } from "./short-term-assembler";
@@ -59,7 +59,7 @@ export function hasDiaryApi(characterId: string): boolean {
 /** 他在手記裡說話要帶的背景：綁定的 API 和預設、他自己的記憶和近況。寫日記和偷看手記共用 */
 export async function resolveDiaryVoice(
   characterId: string,
-  /** 提示詞檢視用不連線的那份 */ recall?: RecallMemories,
+  /** 提示詞檢視用它自己那份；偷看手記用 local */ recall?: RecallSource,
 ) {
   const character = loadCharacters().find(entry => entry.id === characterId);
   if (!character) throw new ChatEngineError("找不到要寫日記的角色。");

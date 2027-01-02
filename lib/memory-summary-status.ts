@@ -4,7 +4,7 @@
 
 import { compareTime } from "./time-order";
 import { coreOrder } from "./memory-patch";
-import type { MemoryEntry } from "./memory-types";
+import { isFromMyNote, type MemoryEntry } from "./memory-types";
 
 /** 手動整理的範圍：接著上次、最近 N 天、全部歷史 */
 export type SummarizeRange = "auto" | "all" | number;
@@ -100,7 +100,7 @@ export function buildSummaryStatus(
 
 /** 核心記憶：上次提煉之後新增、或改過內容的長期記憶有幾條（跟真正提煉時同一個算法） */
 export function countPendingForCore(longTerm: ReadonlyArray<Pick<MemoryEntry, "createdAt"> & Partial<MemoryEntry>>, lastCoreAt: string | null): number {
-    return lastCoreAt ? longTerm.filter(entry => coreOrder(entry as MemoryEntry) > lastCoreAt).length : longTerm.length;
+    return longTerm.filter(entry => !isFromMyNote(entry) && (!lastCoreAt || coreOrder(entry as MemoryEntry) > lastCoreAt)).length;
 }
 
 /** 一批最多幾則、最多約幾個字；兩個上限先到先切 */

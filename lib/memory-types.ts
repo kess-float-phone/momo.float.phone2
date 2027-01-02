@@ -40,6 +40,12 @@ export type MemoryEntry = {
     metadata?: Record<string, unknown>;
 };
 
+/**
+ * 偷看她的手記記下的（看來源編號，不看字）：只屬於看的那一位。有別人在的場合整條不帶，寫著過敏也一樣；
+ * 也不拿去寫核心、清單、心得，不跟別條併：併進去就分不出來，刪手記時也清不乾淨。
+ */
+export const isFromMyNote = (entry: Pick<MemoryEntry, "metadata">): boolean => typeof entry.metadata?.myNoteId === "string";
+
 export type MemoryConfig = {
     autoSummarizeEnabled: boolean;          // whether auto-summarization runs after N events
     autoBuildCoreEnabled: boolean;          // whether core memories rebuild after long-term summarization

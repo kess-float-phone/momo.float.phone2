@@ -2,7 +2,7 @@
 // High-level memory orchestration: retrieve long-term memories for prompt injection.
 
 import { isClosed } from "./memory-closure";
-import { joinParts, mapSent, type MemoryConfig, type MemoryEntry, type SentParts } from "./memory-types";
+import { isFromMyNote, joinParts, mapSent, type MemoryConfig, type MemoryEntry, type SentParts } from "./memory-types";
 import { loadMemoryEntries, loadMemoryEntriesByType } from "./memory-storage";
 import { attachTrace, buildTrace } from "./memory-recall-trace";
 import { resolveAuxiliaryApiConfig, resolveRerankApiConfig } from "./settings-storage";
@@ -141,6 +141,8 @@ async function pickMemories(
         asOf?: number;
         /** 正在回她剛說的這句（私聊、群聊）：「嗯」「晚安」這種沒有線索的少帶。先備好、晚點才用的，和他先開口的不要給 */
         answeringNow?: boolean;
+        /** 不准連線：不重排序（向量照設定） */
+        offline?: boolean;
     },
 ): Promise<MemoryEntry[]> {
     // 便利貼上的事跟核心記憶一起常駐，不占這裡的名額
@@ -253,7 +255,7 @@ async function pickMemories(
         guaranteedCap,
         report: (info: RankReport) => { reported.push(info); },
     };
-    const reranked = query ? await rerankCandidates(longTermEntries, query, rankOptions) : null;
+    const reranked = query && !options?.offline ? await rerankCandidates(longTermEntries, query, rankOptions) : null;
     const ranked = reranked ?? rankLongTermMemories(longTermEntries, rankOptions);
     const result = expandRecalledBoxes(ranked, allLongTerm, queryEmbedding ?? queryRoutes?.[0]?.embedding ?? null, config.longTermTokenBudget, estimateTokens);
     const ranking = reported.at(-1);
@@ -340,8 +342,10 @@ export async function retrieveCoreMemoriesForPrompt(
     asOf?: number,
     /** 只要便利貼和還沒兌現的約定（多人劇情裡的其他人） */
     promisesOnly = false,
+    /** 有別人看得到：過敏、便利貼會把好幾條拼成一段，偷看手記來的要在拼之前就拿掉 */
+    others = false,
 ): Promise<MemoryEntry[]> {
-    const entries = knownBy(withoutRetracted(await loadEntriesForPrompt(characterId), changedMessages(characterId), true), asOf);
+    const entries = knownBy(withoutRetracted(await loadEntriesForPrompt(characterId), changedMessages(characterId), true), asOf).filter(entry => !others || !isFromMyNote(entry));
     const coreEntries = [...selectActiveCoreEntries(entries.filter(entry => entry.type === "core"))];
     const now = asOf ?? Date.now(), shown = shownPins(entries, now, config.coreMemoryTokenBudget);
     const cognition = cognitionEntriesForPrompt(entries.filter(entry => entry.type === "cognition"), new Date(now), entries.filter(entry => entry.type === "long_term"), shown);

@@ -14,7 +14,7 @@ import { isMemoryMood } from "./memory-rooms";
 import { mergeDuplicateInto, type SummaryItem } from "./memory-scoring";
 import { loadMemoryEntriesByType, saveMemoryBatch } from "./memory-storage";
 import { buildTextMergeRecord, loadTextMergeRecords, saveTextMergeRecords, textMergeBackupKey, type TextMergeRecord } from "./memory-text-dedupe";
-import type { MemoryEntry } from "./memory-types";
+import { isFromMyNote, type MemoryEntry } from "./memory-types";
 import { undoTextMerge } from "./memory-text-merge-runner";
 import { resolveUserIdentity } from "./settings-storage";
 import { userPronouns } from "./user-pronouns";
@@ -64,7 +64,7 @@ export function duplicateContext(characterId: string): DuplicateContext {
 export async function loadDuplicateGroups(characterId: string, stopped?: () => boolean): Promise<MemoryEntry[][]> {
     await kvReload(notSameKey(characterId));
     const entries = await loadMemoryEntriesByType(characterId, "long_term", { strict: true });
-    return findDuplicateGroups(entries, duplicateContext(characterId), new Set(loadNotSame(characterId)), stopped);
+    return findDuplicateGroups(entries.filter(entry => !isFromMyNote(entry)), duplicateContext(characterId), new Set(loadNotSame(characterId)), stopped);
 }
 
 export type DuplicateMerge = { recordIds: string[]; notSame: string[] };

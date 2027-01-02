@@ -22,7 +22,7 @@ import { memoryPeopleSection, memoryUserName } from "./memory-people";
 import type { CognitionBlockId, MemoryEntry } from "./memory-types";
 import { localDateKey, memoryEventDateKey, memoryEventTime } from "./memory-event-time";
 import { getSystemTimeZone, normalizeTimeZone } from "./character-time";
-import { COGNITION_BLOCKS, memoryCategoryLabel } from "./memory-types";
+import { COGNITION_BLOCKS, isFromMyNote, memoryCategoryLabel } from "./memory-types";
 import { loadMemoryConfig, loadMemoryEntries, saveMemoryEntry, deleteMemoryEntries } from "./memory-storage";
 import { resolveAuxiliaryApiConfig } from "./settings-storage";
 import { simpleLLMCall } from "./api-helpers";
@@ -652,7 +652,7 @@ async function runDigestInner(
         // 上次的時間比現在還晚（手機時間被調回來過）：當成沒消化過，不然要等到那個時間才會再看
         const lastAt = storedLastAt > now ? undefined : storedLastAt;
         const entries = await loadMemoryEntries(characterId, { strict: true });
-        const readable = withoutRetracted(entries, changedMessages(characterId));
+        const readable = withoutRetracted(entries, changedMessages(characterId)).filter(entry => !isFromMyNote(entry));
         // 上次的消化被復原過：那次看的事還沒算看過，從那次的起點再看一遍
         const redo = readStore().redoFrom?.[characterId];
         const since = redo === undefined ? lastAt : redo === null || redo > now ? undefined : redo;

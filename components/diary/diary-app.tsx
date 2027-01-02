@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 import { NOTE_WALL_UI_ENABLED } from "@/lib/feature-flags";
-import { DiaryEntriesApp, describeRecallApis } from "./diary-entries-app";
+import { DiaryEntriesApp } from "./diary-entries-app";
 import { MyNotes } from "./my-notes";
 import { NoteWallApp } from "./note-wall-app";
 
@@ -16,7 +16,7 @@ export function DiaryApp({ onClose, onNotice }: DiaryAppProps) {
   const [notesOpen, setNotesOpen] = useState(false);
   const [mineOpen, setMineOpen] = useState(false);
 
-  if (mineOpen) return <MyNotes onBack={() => setMineOpen(false)} onNotice={onNotice} extraApis={describeRecallApis} />;
+  if (mineOpen) return <MyNotes onBack={() => setMineOpen(false)} onNotice={onNotice} />;
 
   if (NOTE_WALL_UI_ENABLED && notesOpen) {
     return <NoteWallApp onBack={() => setNotesOpen(false)} onNotice={onNotice} />;

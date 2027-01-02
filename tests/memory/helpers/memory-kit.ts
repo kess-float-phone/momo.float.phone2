@@ -14,7 +14,10 @@ import Dexie from "dexie";
 const probe = new Dexie("kit_probe"); probe.version(1).stores({ entries: "key" });
 let proto = Object.getPrototypeOf(probe.table("entries"));
 while (!Object.prototype.hasOwnProperty.call(proto, "put")) proto = Object.getPrototypeOf(proto);
-proto.put = async (row: { key?: string }) => { idbFaults.kv?.(String(row?.key ?? "")); return row?.key; };
+const realPut = proto.put;
+/** 裝了真的會存的資料庫（helpers/dexie-db）的測試自己打開：照樣寫進去。Dexie 手上有沒有 indexedDB 不準，可能是 fake-idb 那份 */
+export const kvStore = { real: false };
+proto.put = async function (this: unknown, row: { key?: string }) { idbFaults.kv?.(String(row?.key ?? "")); return kvStore.real ? realPut.call(this, row) : row?.key; };
 
 export type Reply = string | { status: number } | { truncated: string };
 export const calls: string[] = [];

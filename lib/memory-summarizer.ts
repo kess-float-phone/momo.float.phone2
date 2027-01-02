@@ -6,7 +6,7 @@ import { isExamRunning } from "./memory-exam/active";
 import { withPlainTaiwan } from "./tone-rule";
 import { clipTail } from "./clip-text";
 import { compareTime } from "./time-order";
-import { NO_MATERIAL_MESSAGE } from "./memory-types";
+import { NO_MATERIAL_MESSAGE, isFromMyNote } from "./memory-types";
 import { contentWithNotes, currentContent, howKnownField, isHowKnown, mergeHowKnown, settleHowKnown } from "./memory-how-known";
 import type { PastMark } from "./her-corrections";
 import { MEMORY_WRITING_RULES } from "./plain-talk";
@@ -283,7 +283,7 @@ async function summarizeChunk(
     const revisions = planRevisions(changes, everything);
     const revising = new Set(revisions.targets.map(entry => entry.id));
     // 正要跟著訊息改的那幾條不拿來比重複，也不列在相關舊記憶裡
-    const existingLongTerm = everything.filter(entry => entry.type === "long_term" && !isBox(entry) && !revising.has(entry.id));
+    const existingLongTerm = everything.filter(entry => entry.type === "long_term" && !isBox(entry) && !revising.has(entry.id) && !isFromMyNote(entry));
     // 記憶裡叫她名字或「她」是同一個人
     const selfNames = context.userName === "使用者" ? [] : [context.userName];
     const embeddingApiConfig = config.vectorRecallEnabled ? resolveAuxiliaryApiConfig("embeddingApiConfigId") : null;

@@ -10,7 +10,7 @@ import { attachTrace, traceOf } from "./memory-recall-trace";
 import { sentNoteOf, setSentNote } from "./memory-sent-notes";
 import { withoutQuotes } from "./memory-said";
 import { laterText } from "./memory-state";
-import { PRIVATE_PART, joinParts, type MemoryEntry, type SentParts } from "./memory-types";
+import { PRIVATE_PART, isFromMyNote, joinParts, type MemoryEntry, type SentParts } from "./memory-types";
 
 const INTIMATE = /做愛|性愛|性事|性慾|性癖|性行為|上了?床(?!休息|睡覺|睡了)|滾床單|床事|床上(?:的)?(?:表現|關係|喜歡|反應)|一夜情|親熱|纏綿|舌吻|深吻|吻遍|吻痕|愛撫|撫摸|高潮|前戲|情慾|慾望|慾火|挑逗|調情|呻吟|敏感帶|裸體|全裸|赤裸|脫光|脫掉(?:她|他|我|你|妳)?的?(?:衣|褲|裙|上衣)|內衣|內褲|情趣|保險套|避孕|手銬|調教|綁起來|咬(?:她|他|我|你|妳)?的?(?:耳|鎖骨|脖子)|大腿內側|胸部|乳|下身|私密處|壓在(?:床|牆|身下)|身下|腿軟/;
 const NOT_INTIMATE = /乳(?:糖|酪|製品|膠|液|癌|牛|清)|牛乳|豆乳|鮮乳|母乳|購買慾望/g;
@@ -195,6 +195,8 @@ function shareParts({ head, list }: SentParts, entry: MemoryEntry, plan: boolean
 /** 有別人在的場合要帶的記憶：常駐的、想起的都過這裡。私密的先拿掉，是約定也一樣；普通的約定照帶 */
 export function forSharedScene(entries: MemoryEntry[]): MemoryEntry[] {
     const shared = entries.flatMap(entry => {
+        // 偷看手記來的：先整條拿掉，不進下面「過敏、不要提的照帶」
+        if (isFromMyNote(entry)) return [];
         // 當時的原話是私下說的：有別人在一律不帶，記憶本身照下面的規則
         const sent = sentNoteOf(entry), mine = entry.metadata?.private === true || (entry.metadata?.privatePart === true && !currentContent(entry).includes(PRIVATE_PART));
         // 整條都是私下的：後來改口的那句原話也是，只說有變

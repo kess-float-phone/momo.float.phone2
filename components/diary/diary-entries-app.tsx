@@ -1183,7 +1183,7 @@ function DiaryEntryFontPanel({
 }
 
 /** 找記憶時另外會用到的 API；沒設就沒有 */
-export function describeRecallApis(): string {
+function describeRecallApis(): string {
   const names = [
     loadMemoryConfig().vectorRecallEnabled && resolveAuxiliaryApiConfig("embeddingApiConfigId") ? "向量" : "",
     isRerankReady(resolveRerankApiConfig()) ? "重排序" : "",

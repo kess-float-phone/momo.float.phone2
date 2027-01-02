@@ -1,14 +1,13 @@
 // lib/my-notes-storage.ts — 「我的手記」（她自己寫的）和偷看手記的設定、每一篇每一位的紀錄。
 // 跟角色寫的日記分開存：角色日記會進時間軸和提示詞，她的手記只有 lib/note-peek.ts 能送出去。
-import { keepUnreadableSave } from "./keep-unreadable";
-import { kvGet, kvKeysWithPrefix, kvReload, kvRemove, kvSet, kvSetAsync, registerDynamicPrefix, registerKvMigration } from "./kv-db";
+// 寫入一律走 kvTransaction：照資料庫裡最新的那份改自己要改的那一格，不拿畫面或快取的整包蓋回去。同步的 load… 只給畫面用。
+import { AUTO_API_PAUSED_KEY } from "./auto-api-pause";
+import { UNREADABLE_SAVES_KEY, withUnreadableSave } from "./keep-unreadable";
+import { kvGet, kvKeysWithPrefix, kvTransaction, type KvTx } from "./kv-db";
 
 export const MY_NOTES_KEY = "float_my_notes_v1";
 export const PEEK_SETTINGS_KEY = "float_my_note_peek_settings_v1";
 export const PEEK_RECORD_PREFIX = "float_my_note_peek_v1_";
-registerKvMigration(MY_NOTES_KEY);
-registerKvMigration(PEEK_SETTINGS_KEY);
-registerDynamicPrefix(PEEK_RECORD_PREFIX);
 
 export const MY_NOTES_EVENT = "my-notes-updated";
 export const NOTE_TITLE_MAX = 80;
@@ -17,7 +16,13 @@ export const PEEK_DELAY_MIN = 5;
 export const PEEK_DELAY_MAX = 7 * 24 * 60;
 export const PEEK_DELAY_DEFAULT = 60;
 
-export type MyNote = { id: string; title: string; body: string; createdAt: string; updatedAt: string };
+export type MyNote = {
+  id: string; title: string; body: string; createdAt: string; updatedAt: string;
+  /** 寫的當下可以看的是哪幾位，之後只會變少：關著、沒勾選時寫的，設定還原回來也不給看 */
+  peekers: string[];
+  /** 刪掉了：字都清空、只留編號，晚到的結果和舊備份不會把它帶回來 */
+  deletedAt?: string;
+};
 export type PeekSettings = {
   enabled: boolean;
   characterIds: string[];
@@ -29,59 +34,57 @@ export type PeekRecord = {
   noteId: string;
   characterId: string;
   characterName: string;
-  /** sending：已經佔住、送出中（中途關掉就停在這，不重送）；removed：手記刪掉了 */
+  /** sending：已經佔住、送出中（中途關掉就停在這，不重送）；removed：手記刪掉了，蓋過其他每一種 */
   state: "sending" | "done" | "failed" | "removed";
   at: string;
   thought?: string;
   cut?: boolean;
   reason?: string;
+  /** 還沒寫進記憶的那條：照送出當下的那份手記寫好的字，寫進去就拿掉 */
+  memory?: string;
+  /** 開始寫那條記憶的時間：刪手記時看這個，才知道可能有一條要清 */
+  memoryAt?: string;
   remembered?: boolean;
+  /** 手記刪掉之後，記憶也確定清掉了 */
+  cleared?: boolean;
 };
+export type PeekState = { paused: boolean; settings: PeekSettings; notes: MyNote[] };
 
 const changed = () => { if (typeof window !== "undefined") window.dispatchEvent(new Event(MY_NOTES_EVENT)); };
 
-const isNote = (row: unknown): row is MyNote => {
+// ── 讀懂存著的字（快取、交易、備份都用這幾個）──
+
+const strings = (value: unknown): string[] => Array.isArray(value) ? [...new Set(value.filter((id): id is string => typeof id === "string" && Boolean(id)))] : [];
+
+function asNote(row: unknown): MyNote | null {
   const note = row as Partial<MyNote> | null;
-  return Boolean(note && typeof note.id === "string" && typeof note.body === "string" && typeof note.createdAt === "string");
-};
-
-function readRows(): unknown[] | null {
-  const raw = kvGet(MY_NOTES_KEY);
-  if (!raw) return [];
-  try {
-    const rows: unknown = JSON.parse(raw);
-    return Array.isArray(rows) ? rows : null;
-  } catch { return null; }
+  if (!note || typeof note.id !== "string" || typeof note.body !== "string" || typeof note.createdAt !== "string") return null;
+  return { ...note, title: String(note.title ?? ""), updatedAt: note.updatedAt || note.createdAt, peekers: strings(note.peekers) } as MyNote;
 }
 
-export function loadMyNotes(): MyNote[] {
-  return (readRows() ?? []).filter(isNote)
-    .map(note => ({ ...note, title: String(note.title ?? ""), updatedAt: note.updatedAt || note.createdAt }))
-    .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+/** broken：整份讀不出來；odd：讀不懂的那幾筆，存的時候原樣接回去 */
+function parseNotes(raw: string | null): { notes: MyNote[]; odd: unknown[]; broken: boolean } {
+  let rows: unknown = [];
+  if (raw) try { rows = JSON.parse(raw); } catch { rows = null; }
+  if (!Array.isArray(rows)) return { notes: [], odd: [], broken: true };
+  const notes = rows.map(asNote);
+  return { notes: notes.filter((note): note is MyNote => note !== null), odd: rows.filter((_, i) => !notes[i]), broken: false };
 }
 
-function writeNotes(notes: MyNote[]): void {
-  const rows = readRows();
-  // 整份讀不出來：原文先另外留一份；讀不懂的那幾筆原樣接回去
-  if (!rows) keepUnreadableSave(MY_NOTES_KEY);
-  kvSet(MY_NOTES_KEY, JSON.stringify([...notes, ...(rows ?? []).filter(row => !isNote(row))]));
-  changed();
+function parseSettings(raw: string | null): PeekSettings {
+  let stored: Partial<PeekSettings> = {};
+  try { stored = JSON.parse(raw || "{}") ?? {}; } catch { /* 讀不出來當作沒開 */ }
+  return {
+    // 只有真的是 true 才算開
+    enabled: stored.enabled === true,
+    characterIds: strings(stored.characterIds),
+    delayMinutes: clampPeekDelay(stored.delayMinutes),
+    since: stored.since && typeof stored.since === "object" ? stored.since : {},
+  };
 }
 
-/** 沒給 id 是新的一篇；內文是空的不存，回傳 null */
-export function saveMyNote(input: { id?: string; title: string; body: string }, now = Date.now()): MyNote | null {
-  const body = input.body.replace(/\r\n?/g, "\n").trim().slice(0, NOTE_BODY_MAX), title = input.title.trim().slice(0, NOTE_TITLE_MAX);
-  if (!body) return null;
-  const notes = loadMyNotes(), old = notes.find(note => note.id === input.id), stamp = new Date(now).toISOString();
-  if (input.id && !old) return null;
-  if (old && old.title === title && old.body === body) return old;
-  const note: MyNote = old ? { ...old, title, body, updatedAt: stamp } : { id: `mynote_${crypto.randomUUID()}`, title, body, createdAt: stamp, updatedAt: stamp };
-  writeNotes(old ? notes.map(item => item.id === note.id ? note : item) : [note, ...notes]);
-  return note;
-}
-
-export function removeMyNote(id: string): void {
-  writeNotes(loadMyNotes().filter(note => note.id !== id));
+function parseRecord(raw: string | null): PeekRecord | null {
+  try { const record = JSON.parse(raw || "null") as PeekRecord | null; return record?.noteId && record.characterId ? record : null; } catch { return null; }
 }
 
 export const clampPeekDelay = (value: unknown): number => {
@@ -89,65 +92,189 @@ export const clampPeekDelay = (value: unknown): number => {
   return Number.isFinite(minutes) && minutes > 0 ? Math.max(PEEK_DELAY_MIN, Math.min(PEEK_DELAY_MAX, minutes)) : PEEK_DELAY_DEFAULT;
 };
 
-export function loadPeekSettings(): PeekSettings {
-  let stored: Partial<PeekSettings> = {};
-  try { stored = JSON.parse(kvGet(PEEK_SETTINGS_KEY) || "{}") ?? {}; } catch { /* 讀不出來當作沒開 */ }
-  return {
-    // 只有真的是 true 才算開
-    enabled: stored.enabled === true,
-    characterIds: Array.isArray(stored.characterIds) ? stored.characterIds.filter((id): id is string => typeof id === "string" && Boolean(id)) : [],
-    delayMinutes: clampPeekDelay(stored.delayMinutes),
-    since: stored.since && typeof stored.since === "object" ? stored.since : {},
-  };
+// ── 畫面用的（快取）──
+
+export const loadMyNotes = (): MyNote[] => parseNotes(kvGet(MY_NOTES_KEY)).notes.filter(note => !note.deletedAt)
+  .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+export const loadPeekSettings = (): PeekSettings => parseSettings(kvGet(PEEK_SETTINGS_KEY));
+export const peekRecordKey = (noteId: string, characterId: string): string => `${PEEK_RECORD_PREFIX}${noteId}__${characterId}`;
+/** 有這一格就是用掉了，讀不懂也算 */
+export const hasPeekRecord = (noteId: string, characterId: string): boolean => kvGet(peekRecordKey(noteId, characterId)) !== null;
+export function loadPeekRecords(noteId?: string): PeekRecord[] {
+  return kvKeysWithPrefix(noteId ? `${PEEK_RECORD_PREFIX}${noteId}__` : PEEK_RECORD_PREFIX)
+    .map(key => parseRecord(kvGet(key))).filter((record): record is PeekRecord => record !== null)
+    .sort((a, b) => a.at.localeCompare(b.at));
 }
 
-export function savePeekSettings(patch: Partial<Pick<PeekSettings, "enabled" | "characterIds" | "delayMinutes">>, now = Date.now()): PeekSettings {
-  const prev = loadPeekSettings(), next = { ...prev, ...patch };
-  next.characterIds = [...new Set(next.characterIds)];
-  next.delayMinutes = clampPeekDelay(next.delayMinutes);
-  // 剛打開、剛勾上的從現在起算
-  next.since = Object.fromEntries(next.characterIds.map(id => [id, prev.enabled && prev.characterIds.includes(id) && prev.since[id] ? prev.since[id] : new Date(now).toISOString()]));
-  kvSet(PEEK_SETTINGS_KEY, JSON.stringify(next));
+// ── 照資料庫最新的那份讀、改 ──
+
+/** 讀不到會丟錯，不會當成「沒暫停」「沒有手記」 */
+async function readState(tx: KvTx): Promise<PeekState> {
+  const [paused, settings, notes] = [await tx.get(AUTO_API_PAUSED_KEY), await tx.get(PEEK_SETTINGS_KEY), await tx.get(MY_NOTES_KEY)];
+  return { paused: paused === "1", settings: parseSettings(settings), notes: parseNotes(notes).notes };
+}
+export const readPeekState = (): Promise<PeekState> => kvTransaction(readState);
+
+/** 別的分頁改過的換進快取，畫面重讀 */
+export async function refreshMyNotes(): Promise<void> {
+  await kvTransaction(async tx => { await readState(tx); await tx.withPrefix(PEEK_RECORD_PREFIX); });
+  changed();
+}
+
+/** 改手記清單：change 拿到最新的全部（含刪掉的），回傳要存的；回 null 不存 */
+async function editNotes(tx: KvTx, change: (notes: MyNote[]) => MyNote[] | null): Promise<void> {
+  const raw = await tx.get(MY_NOTES_KEY), { notes, odd, broken } = parseNotes(raw), next = change(notes);
+  if (!next) return;
+  // 整份讀不出來：原文先另外留一份
+  if (broken && raw) tx.set(UNREADABLE_SAVES_KEY, withUnreadableSave(await tx.get(UNREADABLE_SAVES_KEY), MY_NOTES_KEY, raw));
+  tx.set(MY_NOTES_KEY, JSON.stringify([...next, ...odd]));
+}
+
+/** 沒給 id 是新的一篇；內文是空的、要改的那篇已經刪掉，都不存，回傳 null。沒存進去會丟錯 */
+export async function saveMyNote(input: { id?: string; title: string; body: string }, now = Date.now()): Promise<MyNote | null> {
+  const body = input.body.replace(/\r\n?/g, "\n").trim().slice(0, NOTE_BODY_MAX), title = input.title.trim().slice(0, NOTE_TITLE_MAX);
+  if (!body) return null;
+  const stamp = new Date(now).toISOString(), freshId = `mynote_${crypto.randomUUID()}`;
+  const saved = await kvTransaction(async tx => {
+    const settings = parseSettings(await tx.get(PEEK_SETTINGS_KEY)), allowed = settings.enabled ? settings.characterIds : [];
+    let note: MyNote | null = null;
+    await editNotes(tx, notes => {
+      const old = notes.find(item => item.id === (input.id ?? freshId));
+      if (input.id && (!old || old.deletedAt)) return null;
+      if (old && old.title === title && old.body === body) { note = old; return null; }
+      note = old
+        // 關著、沒勾選時改的：新寫的字也不給看
+        ? { ...old, title, body, updatedAt: stamp, peekers: old.peekers.filter(id => allowed.includes(id)) }
+        : { id: freshId, title, body, createdAt: stamp, updatedAt: stamp, peekers: allowed };
+      return old ? notes.map(item => item.id === old.id ? note! : item) : [note, ...notes];
+    });
+    return note as MyNote | null;
+  });
+  changed();
+  return saved;
+}
+
+/** 只改這次動到的那一項；別的分頁改過的其他項照留 */
+export async function updatePeekSettings(change: { enabled?: boolean; delayMinutes?: number; character?: { id: string; on: boolean } }, now = Date.now()): Promise<PeekSettings> {
+  const stamp = new Date(now).toISOString();
+  const next = await kvTransaction(async tx => {
+    const raw = await tx.get(PEEK_SETTINGS_KEY), settings = parseSettings(raw);
+    if (change.delayMinutes !== undefined) settings.delayMinutes = clampPeekDelay(change.delayMinutes);
+    if (change.enabled !== undefined) {
+      // 剛打開的從現在起算
+      if (change.enabled && !settings.enabled) settings.since = Object.fromEntries(settings.characterIds.map(id => [id, stamp]));
+      settings.enabled = change.enabled;
+    }
+    if (change.character) {
+      const { id, on } = change.character, had = settings.characterIds.includes(id);
+      if (on && !had) { settings.characterIds = [...settings.characterIds, id]; settings.since = { ...settings.since, [id]: stamp }; }
+      if (!on) { settings.characterIds = settings.characterIds.filter(one => one !== id); const { [id]: _gone, ...since } = settings.since; settings.since = since; }
+      if (!on && !had) return settings;
+    }
+    tx.set(PEEK_SETTINGS_KEY, JSON.stringify(settings));
+    return settings;
+  });
   changed();
   return next;
 }
 
-export const peekRecordKey = (noteId: string, characterId: string): string => `${PEEK_RECORD_PREFIX}${noteId}__${characterId}`;
-
-function readRecord(key: string): PeekRecord | null {
-  try { return JSON.parse(kvGet(key) || "null") as PeekRecord | null; } catch { return null; }
+/**
+ * 改一格偷看紀錄：同一筆交易裡讀最新的手記、設定和這一格，再決定要存什麼。
+ * change 回 undefined 不動，回 null 拿掉這一格。回傳 change 之後這一格的樣子。
+ */
+export async function changePeekRecord(noteId: string, characterId: string, change: (now: PeekState & { /** 刪掉的也找得到（看 deletedAt） */ note: MyNote | undefined; record: PeekRecord | null; /** 有這一格，讀不懂也算 */ taken: boolean }) => PeekRecord | null | undefined): Promise<PeekRecord | null> {
+  const key = peekRecordKey(noteId, characterId);
+  const { record, touched } = await kvTransaction(async tx => {
+    const state = await readState(tx), raw = await tx.get(key), record = parseRecord(raw);
+    const next = change({ ...state, note: state.notes.find(note => note.id === noteId), record, taken: raw !== null });
+    if (next === undefined) return { record, touched: false };
+    tx.set(key, next && JSON.stringify(next));
+    return { record: next, touched: true };
+  });
+  if (touched) changed();
+  return record;
 }
 
-/** 有這一格就是用掉了，讀不懂也算 */
-export const hasPeekRecord = (noteId: string, characterId: string): boolean => kvGet(peekRecordKey(noteId, characterId)) !== null;
-export const loadPeekRecord = (noteId: string, characterId: string): PeekRecord | null => readRecord(peekRecordKey(noteId, characterId));
+/** 手記刪掉了：這一格只留「用過了」和記憶清了沒 */
+const removedRecord = (record: PeekRecord): PeekRecord => record.state === "removed" ? record : {
+  noteId: record.noteId, characterId: record.characterId, characterName: record.characterName, state: "removed", at: record.at,
+  ...(record.memoryAt ? { memoryAt: record.memoryAt } : {}), ...(record.remembered ? { remembered: true } : {}),
+};
+/** 刪掉的手記，可能還有一條記憶沒清 */
+export const needsClearing = (record: PeekRecord): boolean => record.state === "removed" && !record.cleared && Boolean(record.remembered || record.memoryAt);
 
-export function loadPeekRecords(noteId?: string): PeekRecord[] {
-  return kvKeysWithPrefix(noteId ? `${PEEK_RECORD_PREFIX}${noteId}__` : PEEK_RECORD_PREFIX)
-    .map(readRecord).filter((record): record is PeekRecord => Boolean(record?.noteId))
-    .sort((a, b) => a.at.localeCompare(b.at));
+async function removeRecordsOf(tx: KvTx, noteId: string): Promise<void> {
+  for (const { key, value } of await tx.withPrefix(`${PEEK_RECORD_PREFIX}${noteId}__`)) {
+    const record = parseRecord(value);
+    if (record) tx.set(key, JSON.stringify(removedRecord(record)));
+  }
 }
 
-export async function savePeekRecord(record: PeekRecord): Promise<void> {
-  await kvSetAsync(peekRecordKey(record.noteId, record.characterId), JSON.stringify(record));
+const tombstone = (note: Pick<MyNote, "id" | "createdAt">, deletedAt: string): MyNote => ({ id: note.id, title: "", body: "", createdAt: note.createdAt, updatedAt: deletedAt, deletedAt, peekers: [] });
+
+/** 刪一篇：手記和每一位的感想同一筆交易一起換成「刪掉了」。別的分頁剛佔住的也在內；記憶照紀錄另外清（見 note-peek） */
+export async function buryMyNote(noteId: string, now = Date.now()): Promise<void> {
+  const stamp = new Date(now).toISOString();
+  await kvTransaction(async tx => {
+    await editNotes(tx, notes => {
+      const old = notes.find(note => note.id === noteId);
+      if (old?.deletedAt) return null;
+      const grave = tombstone(old ?? { id: noteId, createdAt: stamp }, stamp);
+      return old ? notes.map(note => note.id === noteId ? grave : note) : [...notes, grave];
+    });
+    await removeRecordsOf(tx, noteId);
+  });
   changed();
 }
 
-/** 佔住這一篇的這一位：已經有人佔過回 false。跨分頁用瀏覽器的鎖，確定寫進去了才算佔到 */
-export async function claimPeek(record: PeekRecord): Promise<boolean> {
-  const key = peekRecordKey(record.noteId, record.characterId);
-  const claim = async () => {
-    await kvReload(key);
-    if (kvGet(key) !== null) return false;
-    await savePeekRecord(record);
-    return true;
-  };
-  const locks = typeof navigator !== "undefined" ? navigator.locks : undefined;
-  return locks ? await locks.request(key, claim) : claim();
+// ── 備份還原、雲端恢復：合併，不整包蓋 ──
+
+/** 同一篇留哪一份：刪掉的優先，再來是比較晚改的；一樣就留手機上的 */
+function newerNote(mine: MyNote, theirs: MyNote): MyNote {
+  if (Boolean(mine.deletedAt) !== Boolean(theirs.deletedAt)) return mine.deletedAt ? mine : theirs;
+  return Date.parse(theirs.updatedAt) > Date.parse(mine.updatedAt) ? theirs : mine;
+}
+const FINISHED: Record<PeekRecord["state"], number> = { sending: 0, failed: 1, done: 2, removed: 3 };
+/** 同一篇同一位留哪一格：有結果的優先；一樣就留手機上的 */
+const fartherRecord = (mine: PeekRecord, theirs: PeekRecord): PeekRecord => FINISHED[theirs.state] > FINISHED[mine.state] ? theirs : mine;
+
+export type NotesImport = "added" | "overwritten" | "skipped";
+export const isMyNotesKey = (key: string): boolean => key === MY_NOTES_KEY || key.startsWith(PEEK_RECORD_PREFIX);
+
+/** 手記和偷看紀錄的還原：哪一種匯入都一樣合，先還原哪一格結果都一樣 */
+export async function importMyNotes(key: string, incoming: string): Promise<NotesImport> {
+  const outcome = await kvTransaction<NotesImport>(async tx => {
+    const before = await tx.get(key);
+    if (key === MY_NOTES_KEY) {
+      const theirs = parseNotes(incoming);
+      if (theirs.broken) return "skipped";
+      const buried: string[] = [];
+      await editNotes(tx, notes => {
+        const merged = new Map(notes.map(note => [note.id, note]));
+        for (const note of theirs.notes) {
+          const mine = merged.get(note.id), kept = mine ? newerNote(mine, note) : note;
+          if (kept.deletedAt && !mine?.deletedAt) buried.push(kept.id);
+          merged.set(note.id, kept);
+        }
+        const next = [...merged.values()];
+        return next.length === notes.length && next.every((note, i) => note === notes[i]) ? null : next;
+      });
+      for (const id of buried) await removeRecordsOf(tx, id);
+    } else {
+      const theirs = parseRecord(incoming);
+      if (!theirs || peekRecordKey(theirs.noteId, theirs.characterId) !== key) return "skipped";
+      const mine = parseRecord(before), gone = parseNotes(await tx.get(MY_NOTES_KEY)).notes.some(note => note.id === theirs.noteId && note.deletedAt);
+      const kept = mine ? fartherRecord(mine, theirs) : theirs, next = gone ? removedRecord(kept) : kept;
+      if (next !== mine) tx.set(key, JSON.stringify(next));
+    }
+    const after = await tx.get(key);
+    return after === before ? "skipped" : before === null ? "added" : "overwritten";
+  });
+  if (outcome !== "skipped") changed();
+  return outcome;
 }
 
-/** 還沒送出就收手：這一次不算 */
-export function releasePeek(noteId: string, characterId: string): void {
-  kvRemove(peekRecordKey(noteId, characterId));
-  changed();
+/** 已經刪掉的手記是哪幾篇：還原記憶時，它們的那條不帶回來 */
+export async function deletedNoteIds(): Promise<Set<string>> {
+  return new Set((await readPeekState()).notes.flatMap(note => note.deletedAt ? [note.id] : []));
 }

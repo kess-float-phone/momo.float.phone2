@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Clock3, Eye, MoreHorizontal, Pencil, Trash2, WandSparkles } from "lucide-react";
 
 import { ArtBackdrop } from "@/components/ui/art-backdrop";
@@ -14,7 +14,7 @@ import { orderCharacters } from "@/lib/character-view";
 import { loadCharacters } from "@/lib/character-storage";
 import {
   loadMyNotes, loadPeekRecords, loadPeekSettings, MY_NOTES_EVENT, NOTE_BODY_MAX, NOTE_TITLE_MAX,
-  PEEK_DELAY_MAX, PEEK_DELAY_MIN, saveMyNote, savePeekSettings, clampPeekDelay, type MyNote, type PeekRecord, type PeekSettings,
+  PEEK_DELAY_MAX, PEEK_DELAY_MIN, refreshMyNotes, saveMyNote, updatePeekSettings, clampPeekDelay, type MyNote, type PeekRecord, type PeekSettings,
 } from "@/lib/my-notes-storage";
 import { deleteMyNote } from "@/lib/note-peek";
 import { clipText } from "@/lib/clip-text";
@@ -27,7 +27,7 @@ const moment = (iso: string) => new Date(iso).toLocaleString("zh-TW", { month: "
 
 type Draft = { id?: string; title: string; body: string };
 
-export function MyNotes({ onBack, onNotice, extraApis }: { onBack: () => void; onNotice?: (message: string) => void; /** 找記憶另外會用到的 API，確認窗要一起說 */ extraApis: () => string }) {
+export function MyNotes({ onBack, onNotice }: { onBack: () => void; onNotice?: (message: string) => void }) {
   const [notes, setNotes] = useState<MyNote[]>(() => loadMyNotes());
   const [records, setRecords] = useState<PeekRecord[]>(() => loadPeekRecords());
   const [openId, setOpenId] = useState<string | null>(null);
@@ -39,7 +39,11 @@ export function MyNotes({ onBack, onNotice, extraApis }: { onBack: () => void; o
   const refresh = useCallback(() => { setNotes(loadMyNotes()); setRecords(loadPeekRecords()); }, []);
   useEffect(() => {
     window.addEventListener(MY_NOTES_EVENT, refresh);
-    return () => window.removeEventListener(MY_NOTES_EVENT, refresh);
+    // 別的分頁寫的、刪的、改的設定：打開和切回來時重讀；讀不到就先照原本的
+    const reread = () => { if (!document.hidden) void refreshMyNotes().catch(() => undefined); };
+    reread();
+    document.addEventListener("visibilitychange", reread);
+    return () => { window.removeEventListener(MY_NOTES_EVENT, refresh); document.removeEventListener("visibilitychange", reread); };
   }, [refresh]);
 
   const open = notes.find(note => note.id === openId);
@@ -50,12 +54,23 @@ export function MyNotes({ onBack, onNotice, extraApis }: { onBack: () => void; o
     const dirty = draft && (draft.title !== (old?.title ?? "") || draft.body !== (old?.body ?? ""));
     if (dirty) setDiscarding(true); else setDraft(null);
   };
-  const save = () => {
-    if (!draft) return;
-    const saved = saveMyNote(draft);
-    if (!saved) { onNotice?.(draft.body.trim() ? "這篇已經刪掉了。" : "內文是空的，先寫一點。"); return; }
-    setDraft(null);
-    setOpenId(saved.id);
+  const saving = useRef(false);
+  const save = async () => {
+    if (!draft || saving.current) return;
+    saving.current = true;
+    try {
+      const saved = await saveMyNote(draft);
+      if (!saved) { onNotice?.(draft.body.trim() ? "這篇已經刪掉了。" : "內文是空的，先寫一點。"); return; }
+      setDraft(null);
+      setOpenId(saved.id);
+    } catch {
+      onNotice?.("沒有存進手機，字還在，請再按一次儲存。");
+    } finally { saving.current = false; }
+  };
+  const remove = async (id: string) => {
+    try {
+      if (!await deleteMyNote(id)) onNotice?.("手記刪掉了；角色記下的那條還沒清掉，稍後會自動再清。");
+    } catch { onNotice?.("沒有刪掉，請再試一次。"); }
   };
 
   return (
@@ -129,7 +144,7 @@ export function MyNotes({ onBack, onNotice, extraApis }: { onBack: () => void; o
           <PageShell
             title={draft.id ? "編輯手記" : "寫手記"}
             onBack={leaveEditor}
-            footer={<div className="diary-list-foot"><button type="button" className="diary-write-btn" onClick={save}><span>儲存</span></button></div>}
+            footer={<div className="diary-list-foot"><button type="button" className="diary-write-btn" onClick={() => void save()}><span>儲存</span></button></div>}
           >
             <div className="diary-mine-editor">
               <input className="ui-input" aria-label="標題" placeholder="標題（可不填）" maxLength={NOTE_TITLE_MAX} value={draft.title} onChange={event => setDraft({ ...draft, title: event.target.value })} />
@@ -139,7 +154,7 @@ export function MyNotes({ onBack, onNotice, extraApis }: { onBack: () => void; o
         </div>
       ) : null}
 
-      {settingsOpen ? <PeekSettingsSheet extraApis={extraApis} onClose={() => setSettingsOpen(false)} /> : null}
+      {settingsOpen ? <PeekSettingsSheet onNotice={onNotice} onClose={() => setSettingsOpen(false)} /> : null}
 
       {discarding ? (
         <ConfirmDialog title="放棄這次修改？" message="還沒儲存的字會不見。" confirmLabel="放棄" variant="danger" dialogClassName="diary-mist-dialog"
@@ -147,28 +162,34 @@ export function MyNotes({ onBack, onNotice, extraApis }: { onBack: () => void; o
       ) : null}
       {deleting ? (
         <ConfirmDialog title="刪除手記" message="這篇手記、後面的感想，和看過的角色記下的那條記憶都會刪掉。" icon={Trash2} confirmLabel="刪除" variant="danger" dialogClassName="diary-mist-dialog"
-          onConfirm={() => { const note = deleting; setDeleting(null); setOpenId(null); void deleteMyNote(note.id).catch(() => onNotice?.("刪除沒有全部完成，請再試一次。")); }}
+          onConfirm={() => { const note = deleting; setDeleting(null); setOpenId(null); void remove(note.id); }}
           onCancel={() => setDeleting(null)} />
       ) : null}
     </section>
   );
 }
 
-function PeekSettingsSheet({ onClose, extraApis }: { onClose: () => void; extraApis: () => string }) {
+function PeekSettingsSheet({ onClose, onNotice }: { onClose: () => void; onNotice?: (message: string) => void }) {
   const [settings, setSettings] = useState<PeekSettings>(() => loadPeekSettings());
   const [characters] = useState(() => orderCharacters(loadCharacters()));
   const [minutes, setMinutes] = useState(() => String(settings.delayMinutes));
   /** 會多呼叫的變更先問 */
-  const [pending, setPending] = useState<{ enabled?: boolean; characterIds?: string[] } | null>(null);
+  const [pending, setPending] = useState<Parameters<typeof updatePeekSettings>[0] | null>(null);
   const picked = settings.characterIds.filter(id => characters.some(character => character.id === id));
 
-  const apply = (patch: Parameters<typeof savePeekSettings>[0]) => setSettings(savePeekSettings(patch));
+  useEffect(() => {
+    const reread = () => setSettings(loadPeekSettings());
+    window.addEventListener(MY_NOTES_EVENT, reread);
+    return () => window.removeEventListener(MY_NOTES_EVENT, reread);
+  }, []);
+
+  /** 只送這次動到的那一項：別的分頁改過的其他項不會被蓋回去 */
+  const apply = (change: Parameters<typeof updatePeekSettings>[0]) => void updatePeekSettings(change).then(setSettings, () => onNotice?.("設定沒有存進手機，請再試一次。"));
   const settle = () => { const next = clampPeekDelay(minutes); setMinutes(String(next)); if (next !== settings.delayMinutes) apply({ delayMinutes: next }); };
   const toggle = (id: string, on: boolean) => {
-    const characterIds = on ? [...picked, id] : picked.filter(one => one !== id);
-    if (on && settings.enabled) setPending({ characterIds }); else apply({ characterIds });
+    if (on && settings.enabled) setPending({ character: { id, on } }); else apply({ character: { id, on } });
   };
-  const count = (pending?.characterIds ?? picked).length;
+  const count = picked.length + (pending?.character ? 1 : 0);
 
   return (
     <>
@@ -193,7 +214,7 @@ function PeekSettingsSheet({ onClose, extraApis }: { onClose: () => void; extraA
       {pending ? (
         <ConfirmDialog
           title={pending.enabled ? "開啟偷看手記？" : "讓這位也看？"}
-          message={`之後每寫一篇，${count} 位角色各呼叫模型 1 次。${extraApis()}現在不會馬上呼叫，寫失敗不會自動重試。`}
+          message={`之後每寫一篇，${count} 位角色各呼叫模型 1 次。現在不會馬上呼叫，寫失敗不會自動重試。`}
           icon={Clock3}
           dialogClassName="diary-mist-dialog"
           confirmLabel="確認開啟"
