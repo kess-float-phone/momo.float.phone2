@@ -161,6 +161,8 @@
     const out = first && { portal: room.hasAttribute("data-portal"), text: first.textContent.trim().slice(0, 12), gap: Math.round(Math.min(first.getBoundingClientRect().top - Math.max(base + fade, ...bars.map(q => q.bottom)), ...bars.map(q => (q.top - base + .5 < 0 ? q.top - base : Infinity))) * 10) / 10 };
     for (const e of made) e.remove(); vars.forEach((v, i) => kept[i] ? room.style.setProperty(v, kept[i]) : room.style.removeProperty(v)); if (!own) room.removeAttribute("data-room-own"); list.scrollTop = at; return out;
   };
+  /** 懸浮球閒置貼邊藏半顆是原本的設計（quick-action-float.tsx 的 data-tucked）：球心正好壓在那一側的邊上才算，沒貼邊、藏過頭都照擋 */
+  const tucked = (el, r) => el.matches(".float-ball[data-tucked]") && Math.abs((r.left + r.right) / 2 - (el.dataset.tucked === "left" ? 0 : innerWidth)) <= 1;
   const rules = () => {
     const out = [], add = (rule, el, value) => out.push({ rule, name: name(el).slice(0, 24) || tag(el), at: where(el), value: String(value) });
     // 返回鍵：每個 App 同一個位置、同一個粗細（值在 styles/tokens.css）
@@ -169,7 +171,7 @@
     const list = controls().filter(e => !e.closest(SMALL) && inView(e) && !e.disabled && onTop(e));
     for (const el of list) {
       const r = rect(el), s = getComputedStyle(el);
-      if ((r.right > innerWidth + 1 || r.left < -1) && r.width < innerWidth - 2 && !scrollParent(el, "X")) add("超出畫面", el, `${r.left.toFixed(0)}~${r.right.toFixed(0)}`);
+      if ((r.right > innerWidth + 1 || r.left < -1) && r.width < innerWidth - 2 && !scrollParent(el, "X") && !tucked(el, r)) add("超出畫面", el, `${r.left.toFixed(0)}~${r.right.toFixed(0)}`);
       const clip = scrollParent(el, "Y"), q = clip ? rect(clip) : { top: 0, bottom: innerHeight }, side = scrollParent(el, "X"), k = side ? rect(side) : { left: 0, right: innerWidth };
       // 捲到邊邊、被上下蓋住的先不算，捲進來那一張畫面會量到
       const cy = (r.top + r.bottom) / 2, cx = (r.left + r.right) / 2;

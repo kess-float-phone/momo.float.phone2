@@ -12,6 +12,7 @@ const LIVE = `<script>for(const b of document.querySelectorAll('[role=switch]'))
 const LINES = ["第一列", "第二列", "第四列"].map(t => `<div class="line"><b>${t}</b><button>改</button></div>`);
 const room = pad => `<div class="chat-room-wrapper chat-viewport" data-portal style="position:fixed;inset:0;display:flex;flex-direction:column"><header class="page-header" style="position:absolute;inset:0 0 auto;height:92px;background:#ddd">標題</header><div class="page-body" style="flex:1;overflow:auto;padding-top:${pad}px"><span>今天</span><p style="height:1500px">往下</p></div></div>`;
 const BOXES = off => ["名字", "網址", "密碼", "備註"].map((t, i) => `<div class="line"><b>${t}</b><input style="width:80px;margin-right:${i === 2 ? off : 0}px"></div>`).join("");
+const ball = (state, side) => `<button class="float-ball" aria-label="開啟快捷操作" ${state} style="position:fixed;top:300px;${side};width:44px;height:44px;border-radius:22px;background:#888"></button>`;
 const RULES = [
   ["第一則被標題列切到", room(84), room(112)],
   ["左右留白不一", `<div class="row" style="padding:0 2px 0 24px"><b>未分組</b><button style="width:20px;height:20px;background:#888"></button></div>`, `<div class="row"><b>未分組</b><button style="width:20px;height:20px;background:#888"></button></div>`],
@@ -28,6 +29,11 @@ const RULES = [
   ["左右留白不一", `<div class="row" style="background:none;box-shadow:inset 0 0 0 1px #999;padding:0 2px 0 20px"><b>續寫</b><button style="width:20px;height:20px;background:#888"></button></div>`, `<div class="row" style="background:none;border-radius:0;box-shadow:0 -.5px color-mix(in srgb,#333 38%,transparent);padding:0 0 0 9px"><b>續寫</b><button style="width:60px;height:26px;background:#888"></button></div>`],
   // 按得到的範圍可以偏一邊，但連起來要滿 44：往左下讓到 44 可以，只讓到 36 不行
   ["點按不到44", `<button style="position:relative;margin:200px 0 0 150px;width:22px;height:22px;background:#888"><i style="position:absolute;inset:0 0 -14px -14px"></i></button>`, `<button style="position:relative;margin:200px 0 0 150px;width:22px;height:22px;background:#888"><i style="position:absolute;inset:0 0 -22px -22px"></i></button>`],
+  // 懸浮球只有閒置貼邊那一個狀態能露半顆在外面
+  ["超出畫面", ball("", "right:-22px"), ball('data-tucked="right"', "right:-22px")],
+  ["超出畫面", ball('data-tucked="right"', "right:-34px"), ball('data-tucked="left"', "left:-22px")],
+  ["超出畫面", ball('data-tucked="left"', "right:-22px"), ball("", "right:12px")],
+  ["超出畫面", `<button data-tucked="right" style="position:fixed;top:200px;right:-22px;width:44px;height:44px">開</button>`, `<button style="position:fixed;top:200px;right:0;width:44px;height:44px">開</button>`],
   ["彈窗按鈕順序", `<div class="modal-footer"><button class="ui-btn-danger">刪除</button><button>取消</button></div>`, `<div class="modal-footer"><button>取消</button><button class="ui-btn-danger">刪除</button></div>`],
   ["亮色小標籤", `<span class="tag" style="background:#f0a020">群主</span><span class="tag" style="background:#4f9cf0">管理員</span>`, `<span class="tag" style="background:rgb(236 244 255/22%)">群主</span><span class="tag" style="background:#f0a020">3</span>`],
 ];
