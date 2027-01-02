@@ -2,7 +2,12 @@
 
 每完成一個功能切片記一段：做了什麼、PR 號、怎麼實測。
 
-## 2027-01-01 這次更新了什麼、更新紀錄（分支 claude/project-thread-es1fwg；退回點見 PR）
+## 2027-01-02 改到使用者看得到的東西沒寫更新內容就擋（PR #525，分支 claude/news-gate-0102，已併 main 9a619dd6）
+
+- `news.mjs` 掛在 `check-all` 的 `rules`：新版只能加在最上面、舊版原順序保留；豁免只讀 PR 說明的正文白名單 token；排版和註解不算改變；失敗輸出共用 `privacy.mjs` 遮蔽敏感檔名。
+- 本次補齊圖片替代文字／刪除線排除、對齊 App 截行順序、樣式值註解詞界與敏感檔名遮蔽回歸測試（`gate.test.mjs` 33/33）。
+
+## 2027-01-01 這次更新了什麼、更新紀錄（PR #513，分支 claude/project-thread-es1fwg；退回點見 PR）
 
 - 主責：Claude。不打 API，存著的資料沒動。
 - 內容只有 `data/whats-new.json` 一份，多了 `date`（合併那天，台北）；從 2026-12-19 補起，12 月 30 日以前一天一則。讀、比版本、挑重點都在 `lib/whats-new.ts`，「更新 Float」也用它。

@@ -11,11 +11,13 @@ import { changes, check as checkPrivacy, checkWords, mask } from "./privacy.mjs"
 
 export const LINES = ["找過哪些現有功能", "沿用或擴充了什麼", "影響哪些功能", "移除了哪些舊程式", "沒驗證的"];
 export const WHY = "改到測試或驗收的理由";
+/** 更新內容那一行由 news.mjs 看；這裡只要認得它是另一行，不能算成上一行的內容 */
+export const SEEN = "使用者看得到的改變";
 
 /** PR 說明少了哪幾行（有標題但後面空白也算少） */
 export function missingLines(body, need) {
   const lines = (body ?? "").replace(/<!--[\s\S]*?-->/g, "").split(/\r?\n/), bare = line => line.replace(/^[\s>*#-]+|\*\*/g, "");
-  const label = line => [...LINES, WHY].find(name => new RegExp(`^${name}\\s*[：:]`).test(bare(line)));
+  const label = line => [...LINES, SEEN, WHY].find(name => new RegExp(`^${name}\\s*[：:]`).test(bare(line)));
   return need.filter(name => {
     const at = lines.findIndex(line => label(line) === name);
     if (at < 0) return true;
