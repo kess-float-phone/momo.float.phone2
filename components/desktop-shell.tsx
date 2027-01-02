@@ -47,6 +47,7 @@ import { ChatPluginPageBoundary } from "@/components/chat/chat-plugin-page-bound
 import { ResourceHubApp } from "@/components/resource-hub/resource-hub-app";
 import "@/lib/qa-error-log";
 import { noteApp } from "@/lib/last-stop";
+import { WhatsNewNotice } from "./whats-new-notice";
 import { RealityBridgeApp } from "@/components/reality-bridge-app";
 import { REALITY_BRIDGE_APP_EVENT_NAME, REALITY_BRIDGE_DATA_EVENT } from "@/lib/reality-bridge/types";
 import { DiaryApp } from "@/components/diary/diary-app";
@@ -4744,6 +4745,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#121110;color:rgb
                   />
                 </AppCrashBoundary>
               </MiniAppWindow>
+              {desktopReady ? <CrashBoundary name="這次更新了什麼" fallback={null}><WhatsNewNotice idle={!activeApp && !editMode && !openFolderId && !showMiniChat && !incomingCall} /></CrashBoundary> : null}
 
               <div
                 ref={workspaceRef}

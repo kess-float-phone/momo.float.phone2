@@ -30,6 +30,10 @@ jobs:
       - run: node --test scripts/qa/gate/gate.test.mjs
       - if: always()
         run: git worktree add -q "$RUNNER_TEMP/main" HEAD^1 && node scripts/qa/gate/arch.mjs --base "$RUNNER_TEMP/main"
+      # 改到使用者看得到的東西就要寫更新內容；改了 PR 說明會自動重跑
+      - if: always()
+        run: node scripts/qa/gate/news.mjs --base "$RUNNER_TEMP/main"
+        env: { GH_TOKEN: "${{ github.token }}", PR: "${{ github.event.pull_request.number }}" }
       - if: always()
         run: node scripts/qa/gate/review.mjs --base HEAD^1 --pr ${{ github.event.pull_request.number }}
         env: { GH_TOKEN: "${{ github.token }}" }
